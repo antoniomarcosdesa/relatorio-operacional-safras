@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Executivo – {{FARM}} | Safra {{REF_SAFRA_LONG}}</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap');
+:root{--bg:#f4f6f9;--surface:#ffffff;--card:#ffffff;--border:#e1e5eb;--text:#1f2937;--muted:#6b7280;--label:#475569;--green:#047857;--red:#b91c1c;--amber:#b45309;--blue:#1d4ed8;--cyan:#0e7490;--purple:#6d28d9;--gold:#a16207;--green-bg:rgba(16,185,129,.13);--red-bg:rgba(239,68,68,.13);--amber-bg:rgba(245,158,11,.11);--blue-bg:rgba(59,130,246,.12);--cyan-bg:rgba(34,211,238,.11);}
+html.dark{--bg:#0d1117;--surface:#161c26;--card:#1c2434;--border:#2a3447;--text:#e2e8f0;--muted:#7a8ba0;--label:#94a3b8;--green:#10b981;--red:#ef4444;--amber:#f59e0b;--blue:#3b82f6;--cyan:#22d3ee;--purple:#a78bfa;--gold:#eab308;--green-bg:rgba(16,185,129,.13);--red-bg:rgba(239,68,68,.13);--amber-bg:rgba(245,158,11,.11);--blue-bg:rgba(59,130,246,.12);--cyan-bg:rgba(34,211,238,.11);}
+html.dark .site-header{background:linear-gradient(135deg,#0e1621 0%,#182030 100%);}
+html.dark .logo-text{color:#f1f5f9;}
+html.dark .tab-bar{box-shadow:0 2px 10px rgba(0,0,0,.3);}
+html.dark .cost-bar{background:linear-gradient(135deg,#131e2d,#162233);}
+html.dark .cost-input{background:#0d1117;border-color:var(--border);}
+html.dark .cost-input:focus{border-color:var(--green);}
+html.dark .fin-card{background:linear-gradient(135deg,#1c2434,#19202e);}
+html.dark .ctable th{background:var(--surface);}
+html.dark .ctable tr:hover td{background:rgba(255,255,255,.02);}
+html.dark .trans-table th{background:var(--surface);}
+html.dark .trans-table .total-row{background:var(--surface);}
+html.dark .etable th{background:var(--surface);}
+html.dark .kpi-card{background:var(--card);}
+html.dark .sum-card{background:var(--card);}
+.theme-toggle{display:flex;align-items:center;gap:8px;background:none;border:1px solid var(--border);border-radius:20px;padding:5px 12px 5px 8px;cursor:pointer;font-size:12px;font-weight:500;color:var(--label);transition:all .2s;white-space:nowrap;}
+.theme-toggle:hover{border-color:var(--green);color:var(--text);}
+.toggle-track{width:32px;height:18px;border-radius:9px;background:var(--border);position:relative;transition:background .25s;flex-shrink:0;}
+html.dark .toggle-track{background:var(--green);}
+.toggle-thumb{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .25s;box-shadow:0 1px 3px rgba(0,0,0,.2);}
+html.dark .toggle-thumb{transform:translateX(14px);}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-size:13px;line-height:1.5;min-height:100vh;}
+.site-header{background:linear-gradient(135deg,#ffffff 0%,#f4f6f9 100%);border-bottom:1px solid var(--border);padding:16px 28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;}
+.logo{display:flex;align-items:center;gap:12px;}
+.logo-dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 8px rgba(16,185,129,.5);}
+.logo-text{font-size:15px;font-weight:700;letter-spacing:-.2px;color:var(--text);}
+.logo-sub{font-size:11px;color:var(--muted);margin-top:1px;}
+.header-meta{text-align:right;font-size:11px;color:var(--muted);}
+.header-meta strong{color:var(--label);display:block;font-size:13px;}
+.tab-bar{background:var(--surface);border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;row-gap:2px;overflow-x:visible;scrollbar-width:none;padding:6px 20px;position:sticky;top:0;z-index:100;box-shadow:0 2px 10px rgba(15,23,42,.07);}
+.tab-bar::-webkit-scrollbar{display:none;}
+.tab-btn{flex-shrink:0;padding:10px 14px 8px;font-size:11.5px;font-weight:500;color:var(--muted);border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;display:flex;align-items:center;gap:5px;font-family:'Inter',sans-serif;border-radius:6px 6px 0 0;}
+.tab-btn:hover{color:var(--text);background:rgba(15,23,42,.045);}
+.tab-btn.active{color:var(--text);border-bottom-color:var(--green);}
+.tab-badge{font-size:9px;padding:2px 6px;border-radius:10px;font-weight:700;font-family:'DM Mono',monospace;}
+.tab-badge.pos{background:var(--green-bg);color:var(--green);}
+.tab-badge.neg{background:var(--red-bg);color:var(--red);}
+.tab-badge.mix{background:var(--amber-bg);color:var(--amber);}
+.tab-content{display:none;padding:24px 28px 60px;max-width:1300px;margin:0 auto;}
+.tab-content.active{display:block;}
+.cost-bar{background:linear-gradient(135deg,#f8fafc,#eef2f7);border:1px solid var(--border);border-radius:10px;padding:14px 20px;display:flex;align-items:center;gap:28px;margin-bottom:22px;flex-wrap:wrap;}
+.cb-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);white-space:nowrap;}
+.cost-field{display:flex;align-items:center;gap:8px;}
+.cost-field label{font-size:11px;color:var(--label);white-space:nowrap;}
+.cost-input{background:#ffffff;border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'DM Mono',monospace;font-size:14px;font-weight:500;padding:6px 10px;width:110px;outline:none;transition:border-color .2s;}
+.cost-input:focus{border-color:var(--green);}
+.cost-hint{font-size:9px;color:var(--muted);}
+.cost-sep{width:1px;height:28px;background:var(--border);flex-shrink:0;}
+.sec-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);padding-bottom:8px;border-bottom:1px solid var(--border);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.sec-title::before{content:'';width:3px;height:14px;border-radius:2px;background:var(--green);display:inline-block;flex-shrink:0;}
+.sec-title.gold::before{background:var(--gold);}
+.sec-title.cyan::before{background:var(--cyan);}
+.spacer{height:26px;}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+.kpi-grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;}
+.kpi-card{border-radius:10px;padding:14px 15px 13px;border:1.5px solid;transition:transform .15s,box-shadow .15s;}
+.kpi-card:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(15,23,42,.10);}
+.kpi-card.c-green{border-color:var(--green);background:rgba(16,185,129,.05);}
+.kpi-card.c-blue{border-color:var(--blue);background:rgba(59,130,246,.05);}
+.kpi-card.c-red{border-color:var(--red);background:rgba(239,68,68,.05);}
+.kpi-card.c-amber{border-color:var(--amber);background:rgba(245,158,11,.05);}
+.kpi-card.c-cyan{border-color:var(--cyan);background:rgba(34,211,238,.05);}
+.kpi-card.c-purple{border-color:var(--purple);background:rgba(167,139,250,.05);}
+.kpi-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:5px;}
+.kpi-value{font-family:'DM Mono',monospace;font-size:30px;font-weight:600;line-height:1;color:var(--text);margin-bottom:9px;display:flex;align-items:baseline;gap:5px;}
+.kpi-unit{font-size:13px;color:var(--muted);font-weight:400;}
+.kpi-chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;min-height:26px;}
+.chip{display:inline-flex;align-items:center;gap:3px;font-family:'DM Mono',monospace;font-size:10px;font-weight:700;padding:3px 8px;border-radius:5px;line-height:1;}
+.chip.up{background:var(--green-bg);color:var(--green);}
+.chip.down{background:var(--red-bg);color:var(--red);}
+.chip .chip-lbl{font-size:8px;opacity:.7;font-weight:500;margin-left:2px;}
+.kpi-bench{border-top:1px solid rgba(15,23,42,.08);padding-top:9px;display:flex;gap:20px;}
+.kb-lbl{font-size:8px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:2px;}
+.kb-val.green{color:var(--green);font-family:'DM Mono',monospace;font-size:12px;font-weight:600;}
+.kb-val.blue{color:var(--blue);font-family:'DM Mono',monospace;font-size:12px;font-weight:600;}
+.kb-val.na{color:#94a3b8;font-style:italic;font-size:11px;}
+.alert{border-radius:8px;padding:12px 16px;margin-bottom:18px;display:flex;align-items:flex-start;gap:10px;font-size:12px;line-height:1.6;}
+.alert.red{background:var(--red-bg);border:1px solid rgba(239,68,68,.28);}
+.alert.amber{background:var(--amber-bg);border:1px solid rgba(245,158,11,.28);}
+.alert.green{background:var(--green-bg);border:1px solid rgba(16,185,129,.25);}
+.alert-icon{font-size:16px;flex-shrink:0;margin-top:2px;}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.panel-hdr{padding:11px 16px;border-bottom:1px solid var(--border);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--label);display:flex;justify-content:space-between;align-items:center;}
+.ctable{width:100%;border-collapse:collapse;}
+.ctable th{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:0 11px 8px;text-align:right;font-weight:500;white-space:nowrap;}
+.ctable th:first-child{text-align:left;padding-left:16px;}
+.ctable td{padding:8px 11px;border-top:1px solid var(--border);font-size:12px;text-align:right;white-space:nowrap;}
+.ctable td:first-child{text-align:left;padding-left:16px;font-weight:500;}
+.ctable td.unit{color:var(--muted);font-size:9px;}
+.ctable .cur{font-family:'DM Mono',monospace;font-size:13px;font-weight:700;color:var(--text);}
+.ctable .hist{font-family:'DM Mono',monospace;color:var(--label);font-size:12px;}
+.ctable .base-col{font-family:'DM Mono',monospace;color:var(--purple);font-size:12px;font-weight:600;}
+.ctable .bm{font-family:'DM Mono',monospace;color:var(--blue);font-size:12px;}
+.ctable .t5{font-family:'DM Mono',monospace;color:var(--green);font-size:12px;}
+.ctable .na{color:#94a3b8;font-size:11px;font-style:italic;}
+.vi{font-family:'DM Mono',monospace;font-size:9px;display:inline-block;margin-left:4px;}
+.vi.up{color:var(--green);}
+.vi.dn{color:var(--red);}
+.ctable tr:hover td{background:rgba(15,23,42,.025);}
+.fin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;}
+.fin-card{border-radius:10px;padding:17px 19px;position:relative;overflow:hidden;border:1px solid var(--border);background:linear-gradient(135deg,#ffffff,#f7f9fb);}
+.fin-card::before{content:'';position:absolute;left:0;top:0;width:4px;height:100%;border-radius:2px 0 0 2px;}
+.fin-card.pos::before{background:var(--green);}
+.fin-card.neg::before{background:var(--red);}
+.eqcmp-row{cursor:pointer;transition:background .2s,opacity .25s,filter .25s;}
+.eqcmp-row:hover td{background:rgba(167,139,250,.09);}
+.eqcmp-row.eqcmp-dim{opacity:.28;filter:grayscale(.4);}
+.eqcmp-row.eqcmp-dim:hover{opacity:.55;}
+.eqcmp-row.eqcmp-focus td{background:rgba(167,139,250,.12);box-shadow:inset 3px 0 0 var(--purple);}
+.eqcmp-hint{display:flex;align-items:center;gap:10px;background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.3);border-radius:8px;padding:9px 14px;margin-bottom:12px;font-size:12px;color:var(--text);flex-wrap:wrap;}
+.eqcmp-clear-btn{margin-left:auto;background:none;border:1px solid var(--purple);color:var(--purple);border-radius:14px;padding:4px 11px;font-size:10px;font-weight:600;cursor:pointer;transition:all .2s;}
+.eqcmp-clear-btn:hover{background:var(--purple);color:#fff;}
+.fin-card.opp::before{background:var(--cyan);}
+.fin-card.meta::before{background:var(--purple);}
+.fin-val.meta{color:var(--purple);}
+.meta-input-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.meta-input-row label{font-size:11px;color:var(--label);white-space:nowrap;}
+.meta-input{background:#ffffff;border:1px solid var(--border);border-radius:6px;color:var(--text);font-family:'DM Mono',monospace;font-size:14px;font-weight:500;padding:6px 10px;width:100px;outline:none;transition:border-color .2s;}
+.meta-input:focus{border-color:var(--purple);}
+.meta-input::placeholder{color:#b8c0cc;font-style:italic;font-size:11px;}
+html.dark .meta-input{background:#0d1117;border-color:var(--border);}
+html.dark .meta-input:focus{border-color:var(--purple);}
+.meta-panel{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px 19px;margin-bottom:18px;}
+.meta-panel-hdr{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+.meta-panel-title{font-size:13px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px;}
+.meta-cur-tag{font-size:10px;font-weight:500;color:var(--muted);font-family:'DM Mono',monospace;}
+.meta-note-pending{font-size:11px;color:var(--muted);font-style:italic;padding:10px 0;}
+.fin-icon{font-size:16px;margin-bottom:5px;}
+.fin-lbl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--label);margin-bottom:8px;line-height:1.4;}
+.fin-val{font-family:'DM Mono',monospace;font-size:22px;font-weight:700;line-height:1;margin-bottom:6px;}
+.fin-val.pos{color:var(--green);}
+.fin-val.neg{color:var(--red);}
+.fin-val.opp{color:var(--cyan);}
+.fin-sub{font-size:10px;color:var(--muted);line-height:1.5;margin-bottom:9px;}
+.fin-formula{font-size:9px;color:#94a1b2;font-family:'DM Mono',monospace;border-top:1px solid var(--border);padding-top:8px;line-height:1.55;}
+.sum-table{width:100%;border-collapse:collapse;}
+.sum-table th{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:10px 14px 8px;text-align:right;font-weight:500;}
+.sum-table th:first-child{text-align:left;}
+.sum-table td{padding:10px 14px;border-top:1px solid var(--border);font-size:12px;text-align:right;}
+.sum-table td:first-child{text-align:left;font-weight:600;}
+.sum-table tr.total-row td{border-top:2px solid var(--border);font-weight:700;font-size:13px;}
+.badge{display:inline-block;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:20px;}
+.badge.green{background:var(--green-bg);color:var(--green);border:1px solid rgba(16,185,129,.25);}
+.badge.red{background:var(--red-bg);color:var(--red);border:1px solid rgba(239,68,68,.25);}
+.badge.amber{background:var(--amber-bg);color:var(--amber);border:1px solid rgba(245,158,11,.25);}
+.badge.cyan{background:var(--cyan-bg);color:var(--cyan);border:1px solid rgba(34,211,238,.25);}
+.etable{width:100%;border-collapse:collapse;}
+.etable th{font-size:9px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);padding:0 10px 8px;text-align:right;font-weight:500;}
+.etable th:first-child{text-align:left;}
+.etable td{padding:9px 10px;border-top:1px solid var(--border);font-size:11px;text-align:right;font-family:'DM Mono',monospace;}
+.etable td:first-child{text-align:left;font-family:'Inter',sans-serif;font-weight:600;font-size:11px;}
+.etable tr:hover td{background:rgba(15,23,42,.025);}
+.summary-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin-bottom:22px;}
+.scard{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:15px 17px;}
+.scard-op{font-size:10px;color:var(--muted);margin-bottom:5px;display:flex;align-items:center;gap:6px;}
+.scard-vals{display:flex;gap:22px;margin-top:10px;}
+.scard-val-num{font-family:'DM Mono',monospace;font-size:15px;font-weight:700;}
+.scard-val-num.pos{color:var(--green);}
+.scard-val-num.neg{color:var(--red);}
+.scard-val-num.opp{color:var(--cyan);}
+.scard-val-lbl{font-size:9px;text-transform:uppercase;color:var(--muted);margin-top:2px;letter-spacing:.06em;}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px;font-size:10px;color:var(--muted);}
+.note{font-size:10px;color:var(--muted);font-style:italic;margin-top:8px;line-height:1.55;}
+.dash-footer{background:var(--surface);border-top:1px solid var(--border);padding:12px 28px;display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--muted);flex-wrap:wrap;gap:8px;}
+@media(max-width:960px){.kpi-grid{grid-template-columns:repeat(2,1fr);}.fin-grid{grid-template-columns:1fr;}.summary-cards{grid-template-columns:1fr 1fr;}.tab-content{padding:18px 16px 50px;}.trend-grid{grid-template-columns:1fr;}}
+@media(max-width:600px){.kpi-grid{grid-template-columns:1fr;}.summary-cards{grid-template-columns:1fr;}}
+
+/* ══════════════════ GRÁFICOS DE TENDÊNCIA (modelo: Agrex Curitiba) ══════════════════ */
+.trend-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+.trend-card{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:15px 17px 12px;transition:transform .3s cubic-bezier(.22,1,.36,1),box-shadow .3s ease;}
+.trend-card:hover{transform:translateY(-2px);box-shadow:0 10px 26px -10px rgba(15,23,42,.18);}
+.trend-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.trend-title{font-size:11px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:6px;}
+.trend-sub{font-size:9px;color:var(--muted);}
+.trend-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;}
+.trend-legend-item{display:flex;align-items:center;gap:5px;font-size:9px;color:var(--label);cursor:pointer;user-select:none;padding:3px 7px;border-radius:12px;border:1px solid transparent;transition:all .2s ease;}
+.trend-legend-item:hover{background:var(--border);border-color:var(--border);}
+.trend-legend-item.off{opacity:.4;text-decoration:line-through;}
+.trend-legend-item.off:hover{opacity:.65;}
+.trend-legend-item.off .trend-dot{filter:grayscale(1);}
+.chart-tooltip{position:fixed;z-index:99999;pointer-events:none;display:none;background:var(--card);color:var(--text);font-size:11px;font-family:'DM Mono',monospace;font-weight:600;padding:7px 11px;border-radius:7px;border:1px solid var(--border);box-shadow:0 10px 28px -8px rgba(0,0,0,.35);white-space:nowrap;}
+.trend-dot{width:8px;height:8px;border-radius:2px;flex-shrink:0;}
+.trend-svg{width:100%;height:auto;display:block;}
+
+/* ══════════════════ MODO APRESENTAÇÃO (efeito: Grupo Samara) ══════════════════ */
+.presentation-toggle{display:flex;align-items:center;gap:8px;background:none;border:1px solid var(--border);border-radius:20px;padding:5px 12px 5px 8px;cursor:pointer;font-size:12px;font-weight:500;color:var(--label);transition:all .25s cubic-bezier(.22,1,.36,1);white-space:nowrap;}
+.presentation-toggle:hover{border-color:var(--cyan);color:var(--text);}
+.presentation-toggle .pt-track{width:32px;height:18px;border-radius:9px;background:var(--border);position:relative;transition:background .3s ease;flex-shrink:0;}
+.presentation-toggle .pt-thumb{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .35s cubic-bezier(.22,1,.36,1);box-shadow:0 1px 3px rgba(0,0,0,.25);}
+html.presentation-mode .presentation-toggle{border-color:var(--cyan);color:var(--text);}
+html.presentation-mode .presentation-toggle .pt-track{background:var(--cyan);box-shadow:0 0 10px rgba(34,211,238,.55);}
+html.presentation-mode .presentation-toggle .pt-thumb{transform:translateX(14px);}
+
+/* Spotlight — segue o cursor com leve atraso (lerp via rAF), escurece e desfoca o entorno com "vidro" */
+#presSpotlight{position:fixed;inset:0;pointer-events:none;z-index:9998;opacity:0;transition:opacity .6s ease;
+  background:radial-gradient(circle at var(--sx,50%) var(--sy,50%),transparent 0px,transparent 160px,rgba(6,10,16,.46) 420px,rgba(6,10,16,.7) 100%);
+  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  -webkit-mask-image:radial-gradient(circle at var(--sx,50%) var(--sy,50%),transparent 0px,transparent 150px,black 380px);
+  mask-image:radial-gradient(circle at var(--sx,50%) var(--sy,50%),transparent 0px,transparent 150px,black 380px);
+  will-change:background,mask-image;
+}
+html.light #presSpotlight,#presSpotlight{background:radial-gradient(circle at var(--sx,50%) var(--sy,50%),transparent 0px,transparent 160px,rgba(15,23,42,.32) 420px,rgba(15,23,42,.5) 100%);}
+html.dark #presSpotlight{background:radial-gradient(circle at var(--sx,50%) var(--sy,50%),transparent 0px,transparent 160px,rgba(6,10,16,.46) 420px,rgba(6,10,16,.7) 100%);}
+html.presentation-mode #presSpotlight{opacity:1;}
+html.presentation-mode body{position:relative;}
+html.presentation-mode body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:9997;background:radial-gradient(ellipse at 50% 0%,rgba(0,0,0,0) 0%,rgba(0,0,0,.22) 100%);}
+
+/* Halo luminoso "de vidro" + brilho ao passar o mouse — cor de acordo com a borda do card (verde/azul/vermelho/âmbar/ciano/roxo) */
+.kpi-card{position:relative;isolation:isolate;transition:transform .4s cubic-bezier(.22,1,.36,1),box-shadow .4s cubic-bezier(.22,1,.36,1),filter .4s cubic-bezier(.22,1,.36,1),opacity .4s cubic-bezier(.22,1,.36,1);}
+.kpi-card::after{content:'';position:absolute;inset:-12px;border-radius:16px;opacity:0;pointer-events:none;filter:blur(22px);transition:opacity .45s cubic-bezier(.22,1,.36,1);z-index:-1;}
+.kpi-card.c-green::after{background:radial-gradient(circle,rgba(16,185,129,.55),transparent 70%);}
+.kpi-card.c-blue::after{background:radial-gradient(circle,rgba(59,130,246,.55),transparent 70%);}
+.kpi-card.c-red::after{background:radial-gradient(circle,rgba(239,68,68,.55),transparent 70%);}
+.kpi-card.c-amber::after{background:radial-gradient(circle,rgba(245,158,11,.55),transparent 70%);}
+.kpi-card.c-cyan::after{background:radial-gradient(circle,rgba(34,211,238,.55),transparent 70%);}
+.kpi-card.c-purple::after{background:radial-gradient(circle,rgba(167,139,250,.55),transparent 70%);}
+.kpi-card:hover{transform:translateY(-3px) scale(1.012);z-index:3;box-shadow:0 16px 40px -14px rgba(0,0,0,.2);}
+.kpi-card:hover::after{opacity:1;}
+html.presentation-mode .kpi-card:hover{-webkit-backdrop-filter:blur(6px) saturate(1.15);backdrop-filter:blur(6px) saturate(1.15);box-shadow:0 20px 48px -14px rgba(0,0,0,.5);}
+
+/* Foco no card sob o mouse / desfoque elegante nos demais — só no Modo Apresentação */
+html.presentation-mode .kpi-grid:hover .kpi-card:not(:hover),
+html.presentation-mode .kpi-grid-2:hover .kpi-card:not(:hover),
+html.presentation-mode .fin-grid:hover .fin-card:not(:hover),
+html.presentation-mode .summary-cards:hover .scard:not(:hover),
+html.presentation-mode .trend-grid:hover .trend-card:not(:hover){
+  filter:blur(2.5px) saturate(.7);opacity:.5;transform:scale(.983);
+}
+html.presentation-mode .fin-card,html.presentation-mode .scard{transition:filter .4s cubic-bezier(.22,1,.36,1),opacity .4s cubic-bezier(.22,1,.36,1),transform .4s cubic-bezier(.22,1,.36,1),box-shadow .4s ease;}
+html.presentation-mode .fin-card:hover,html.presentation-mode .scard:hover{transform:translateY(-3px) scale(1.015);box-shadow:0 20px 48px -16px rgba(0,0,0,.5);z-index:3;position:relative;}
+
+/* Transição suave ao trocar de aba */
+.tab-content.active{animation:tabFadeIn .55s cubic-bezier(.22,1,.36,1) both;}
+@keyframes tabFadeIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.tab-btn{transition:color .25s ease,background .25s ease,transform .3s cubic-bezier(.22,1,.36,1);}
+.tab-btn:hover{transform:translateY(-1px);}
+
+/* Cartões aparecendo em cascata (fade+up) durante o Modo Apresentação */
+html.presentation-mode .tab-content.active .kpi-card,
+html.presentation-mode .tab-content.active .fin-card,
+html.presentation-mode .tab-content.active .scard,
+html.presentation-mode .tab-content.active .trend-card,
+html.presentation-mode .tab-content.active .panel{
+  animation:cardFadeUp .6s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes cardFadeUp{from{opacity:0;transform:translateY(16px);}to{opacity:1;transform:translateY(0);}}
+html.presentation-mode .tab-content.active .kpi-grid .kpi-card:nth-child(1),html.presentation-mode .tab-content.active .kpi-grid-2 .kpi-card:nth-child(1){animation-delay:.02s;}
+html.presentation-mode .tab-content.active .kpi-grid .kpi-card:nth-child(2),html.presentation-mode .tab-content.active .kpi-grid-2 .kpi-card:nth-child(2){animation-delay:.08s;}
+html.presentation-mode .tab-content.active .kpi-grid .kpi-card:nth-child(3){animation-delay:.14s;}
+html.presentation-mode .tab-content.active .kpi-grid .kpi-card:nth-child(4){animation-delay:.20s;}
+html.presentation-mode .tab-content.active .fin-card:nth-child(1),html.presentation-mode .tab-content.active .scard:nth-child(1),html.presentation-mode .tab-content.active .trend-card:nth-child(1){animation-delay:.04s;}
+html.presentation-mode .tab-content.active .fin-card:nth-child(2),html.presentation-mode .tab-content.active .scard:nth-child(2),html.presentation-mode .tab-content.active .trend-card:nth-child(2){animation-delay:.10s;}
+html.presentation-mode .tab-content.active .fin-card:nth-child(3),html.presentation-mode .tab-content.active .scard:nth-child(3){animation-delay:.16s;}
+html.presentation-mode .tab-content.active .panel{animation-delay:.22s;}
+
+@media(prefers-reduced-motion:reduce){
+  .tab-content.active,
+  html.presentation-mode .tab-content.active .kpi-card,html.presentation-mode .tab-content.active .fin-card,
+  html.presentation-mode .tab-content.active .scard,html.presentation-mode .tab-content.active .trend-card,
+  html.presentation-mode .tab-content.active .panel{animation:none!important;}
+  #presSpotlight{transition:none;}
+}
+</style>
+<body>
+<header class="site-header">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    <div>
+      <div class="logo-text">Dashboard Executivo — {{FARM}}</div>
+      <div class="logo-sub">Análise Operacional Multissafra · {{FARM}} · Benchmark Nordeste</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:16px;">
+    <div class="header-meta">
+      <strong>Safra de Referência: {{REF_SAFRA}}</strong>
+      Gerado em {{GERADO_EM}} · Baseado na planilha de apontamentos da fazenda
+    </div>
+    <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn" title="Alternar modo claro/escuro">
+      <div class="toggle-track"><div class="toggle-thumb"></div></div>
+      <span id="themeLabel">Modo Claro</span>
+    </button>
+    <button class="presentation-toggle" onclick="togglePresentation()" id="presBtn" title="Ativar Modo Apresentação (atalho: Alt+P)" aria-pressed="false">
+      <div class="pt-track"><div class="pt-thumb"></div></div>
+      <span id="presLabel">🎯 Modo Apresentação OFF</span>
+    </button>
+  </div>
+</header>
+<nav class="tab-bar">
+  <button class="tab-btn active" onclick="showTab('resumo',this)">📊 Resumo Geral</button>
+{{NAV_BUTTONS}}
+  <button class="tab-btn" onclick="showTab('metas',this)">🎯 Ganhos & Metas Próxima Safra <span id="badge_metas" class="tab-badge mix">—</span></button>
+</nav>
+
+<div id="tab_resumo" class="tab-content active">
+  <div class="sec-title">Visão Consolidada — Todas as Operações</div>
+  <div class="note" style="margin-bottom:12px;">Dados extraídos da planilha de apontamentos da {{FARM}} (linhas "Total" de cada operação/safra). Os benchmarks de Rendimento Real, Eficiência de Motor, Eficiência Geral e Consumo são a tabela fixa de referência da região Nordeste, aplicada por família de operação: Soja (Plantio/Colheita), Milho (Plantio/Colheita), Fertilização a Lanço (KCl/Nitrogenado/Sólidos) e Pulverização; operações sem família reconhecida ficam sem benchmark. Os indicadores "Área Operacional/Dia" e "Motor Ligado Parado" não constam neste dashboard.{{WARNINGS_NOTE}}</div>
+  <div class="summary-cards" id="summaryCards"></div>
+
+  <div class="spacer"></div>
+  <div class="sec-title gold">Consolidado Financeiro — Ganhos Observados (Soma das Transições entre Safras)</div>
+  <div class="note" style="margin-bottom:12px;">Resultado líquido por operação · soma dos ganhos calculados em cada transição sucessiva de safra disponível · Custo hora-máquina e diesel conforme cada aba</div>
+  <div class="panel"><div style="overflow-x:auto;"><table class="sum-table"><thead><tr><th>Operação</th><th>Safra Base</th><th>Eco. Custo Op. (R$)</th><th>Eco. Combustível (R$)</th><th>Total Líquido (R$)</th><th>Cenário</th></tr></thead><tbody id="sumBodyObs"></tbody></table></div></div>
+
+  <div class="spacer"></div>
+  <div class="sec-title cyan">Oportunidade Total vs Top 5 Benchmark</div>
+  <div class="note" style="margin-bottom:12px;">Potencial de ganho se cada operação atingir o nível Top 5 do benchmark regional (NE) informado na planilha da fazenda.</div>
+  <div class="panel"><div style="overflow-x:auto;"><table class="sum-table"><thead><tr><th>Operação</th><th>Pot. Custo Op. (R$)</th><th>Gap Combustível (R$)</th><th>Pot. Área a Mais (ha)</th><th>Total Potencial (R$)</th></tr></thead><tbody id="sumBodyOpp"></tbody></table></div></div>
+
+  <div class="spacer"></div>
+  <div class="sec-title">Indicadores Operacionais — Comparação entre Operações</div>
+  <div class="note" style="margin-bottom:12px;">Síntese · Safra atual de cada operação · Benchmark Nordeste (quando disponível)</div>
+  <div class="panel"><div style="overflow-x:auto;"><table class="ctable"><thead><tr><th style="padding-left:16px;text-align:left;">Operação</th><th>Área (ha)</th><th>Rendimento (ha/h)</th><th>Ef. Motor (%)</th><th>Ef. Geral (%)</th><th>Consumo</th></tr></thead><tbody id="sumBodyKpis"></tbody></table></div></div>
+
+  <div class="spacer"></div>
+  <div class="sec-title" style="border-bottom-color:var(--border);"><span style="width:3px;height:14px;border-radius:2px;background:#c2410c;display:inline-block;flex-shrink:0;"></span>Tendência das Safras — Evolução dos Indicadores por Operação</div>
+  <div class="note" style="margin-bottom:12px;">Comparativo do histórico de safras disponível para cada operação · Rendimento Real (ha/h), Eficiência de Motor (%) e Consumo (L/ha)</div>
+  <div class="trend-grid" id="trendGrid"></div>
+</div>
+
+{{TAB_DIVS}}
+<div id="tab_metas" class="tab-content"></div>
+
+<footer class="dash-footer">
+  <span>{{FARM}} · Análise Operacional Multissafra · Benchmark Nordeste</span>
+  <span>Gerado por Claude a partir da planilha de apontamentos</span>
+</footer>
+<script>
+const FARM_NAME = {{FARM_JSON}};
+const OPS_DATA = {{OPS_DATA_JSON}};//END_OPS_DATA
+const OP_ORDER={{OP_ORDER_JSON}};const fmtN=(v,dec=2)=>v==null?'—':v.toLocaleString('pt-BR',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+const fmtR=(v)=>{if(v==null||isNaN(v))return'—';const abs=Math.abs(v);const s=abs>=1000?abs.toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:0}):abs.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});return(v<0?'− ':'+ ')+'R$ '+s;};
+const pct=(a,b)=>(b&&b!==0&&a!=null&&b!=null)?(a-b)/b*100:null;
+function chipHtml(val,label,low=false){if(val==null||isNaN(val))return'';const good=low?val<0:val>0;const cls=good?'up':'down';const arrow=val>0?'▲':'▼';return'<span class="chip '+cls+'">'+arrow+' '+(val>0?'+':'')+fmtN(Math.abs(val),1)+'%<span class="chip-lbl">'+label+'</span></span>';}
+function getChm(k){return parseFloat(document.getElementById('chm_'+k)?.value)||OPS_DATA[k].defaultCHM;}
+function getDsl(k){return parseFloat(document.getElementById('dsl_'+k)?.value)||OPS_DATA[k].defaultDiesel;}
+
+// ══════════ FINANCEIRO — soma das transições sucessivas de safra ══════════
+function calcFin(opKey){
+  const op=OPS_DATA[opKey],chm=getChm(opKey),dsl=getDsl(opKey);
+  const cur=op.safras[op.cur];
+  const sKeys=Object.keys(op.safras);
+  const transitions=[];
+  let eco_custo_op=0, area_extra_base=0, eco_comb=0, anyComb=false;
+  for(let i=0;i<sKeys.length-1;i++){
+    const newerKey=sKeys[i], olderKey=sKeys[i+1];
+    const newer=op.safras[newerKey], older=op.safras[olderKey];
+    const validPair=!!(older.rendimento&&newer.rendimento&&newer.area&&older.area);
+    const t_eco_custo_op=validPair?(chm/older.rendimento-chm/newer.rendimento)*newer.area:null;
+    const t_area_extra=validPair?(newer.ef_motor-older.ef_motor)/100*newer.area:null;
+    const t_eco_comb=(validPair&&newer.consumo!=null&&older.consumo!=null)?(older.consumo-newer.consumo)*dsl*newer.area:null;
+    if(t_eco_custo_op!=null)eco_custo_op+=t_eco_custo_op;
+    if(t_area_extra!=null)area_extra_base+=t_area_extra;
+    if(t_eco_comb!=null){eco_comb+=t_eco_comb;anyComb=true;}
+    transitions.push({newerKey,olderKey,eco_custo_op:t_eco_custo_op,area_extra:t_area_extra,eco_comb:t_eco_comb,total:(t_eco_custo_op||0)+(t_eco_comb||0),skipped:!validPair});
+  }
+  if(!anyComb)eco_comb=null;
+
+  let pot_custo_op=null,area_extra_t5=null,gap_comb=null;
+  if(op.hasBench){
+    const t5=op.top5;
+    pot_custo_op=(chm/cur.rendimento-chm/t5.rendimento)*cur.area;
+    area_extra_t5=(t5.ef_motor-cur.ef_motor)/100*cur.area;
+    gap_comb=(cur.consumo!=null)?(cur.consumo-t5.consumo)*dsl*cur.area:null;
+  }
+  return{eco_custo_op,area_extra_base,eco_comb,pot_custo_op,area_extra_t5,gap_comb,chm,dsl,transitions};
+}
+
+function renderFin(opKey){
+  const op=OPS_DATA[opKey],f=calcFin(opKey);
+  const cur=op.safras[op.cur];
+  const totalObs=f.eco_custo_op+(f.eco_comb||0);
+  const cls1=f.eco_custo_op>=0?'pos':'neg';
+  const cls2=f.eco_comb==null?'neg':(f.eco_comb>=0?'pos':'neg');
+
+  let transRows='';
+  for(const t of f.transitions){
+    if(t.skipped){
+      transRows+='<tr><td>'+t.newerKey+' vs '+t.olderKey+'</td><td colspan="4" style="color:var(--muted);font-style:italic;">Dados insuficientes nesta transição (safra com registro incompleto) — não entra na soma</td></tr>';
+      continue;
+    }
+    transRows+='<tr><td>'+t.newerKey+' vs '+t.olderKey+'</td>'+
+      '<td style="font-family:DM Mono,monospace;color:'+(t.eco_custo_op>=0?'var(--green)':'var(--red)')+';">'+(t.eco_custo_op==null?'—':fmtR(t.eco_custo_op))+'</td>'+
+      '<td style="font-family:DM Mono,monospace;color:'+(t.area_extra>=0?'var(--green)':'var(--red)')+';">'+(t.area_extra==null?'—':((t.area_extra>=0?'+ ':'− ')+fmtN(Math.abs(t.area_extra),1)+' ha'))+'</td>'+
+      '<td style="font-family:DM Mono,monospace;color:'+(t.eco_comb==null?'var(--muted)':(t.eco_comb>=0?'var(--green)':'var(--red)'))+';">'+(t.eco_comb==null?'—':fmtR(t.eco_comb))+'</td>'+
+      '<td style="font-family:DM Mono,monospace;font-weight:700;color:'+(t.total>=0?'var(--green)':'var(--red)')+';">'+fmtR(t.total)+'</td></tr>';
+  }
+  transRows+='<tr class="total-row"><td>SOMA DE TODAS AS TRANSIÇÕES</td>'+
+    '<td style="font-family:DM Mono,monospace;color:'+(f.eco_custo_op>=0?'var(--green)':'var(--red)')+';">'+fmtR(f.eco_custo_op)+'</td>'+
+    '<td style="font-family:DM Mono,monospace;color:'+(f.area_extra_base>=0?'var(--green)':'var(--red)')+';">'+(f.area_extra_base>=0?'+ ':'− ')+fmtN(Math.abs(f.area_extra_base),1)+' ha</td>'+
+    '<td style="font-family:DM Mono,monospace;color:'+(f.eco_comb==null?'var(--muted)':(f.eco_comb>=0?'var(--green)':'var(--red)'))+';">'+(f.eco_comb==null?'—':fmtR(f.eco_comb))+'</td>'+
+    '<td style="font-family:DM Mono,monospace;font-size:14px;color:'+(totalObs>=0?'var(--green)':'var(--red)')+';">'+fmtR(totalObs)+'</td></tr>';
+  const transTableHtml='<div class="panel" style="margin-bottom:11px;"><div class="panel-hdr">Ganhos por Transição de Safra (mais recente vs. imediatamente anterior) · '+f.transitions.length+' comparações</div><div style="overflow-x:auto;padding:0;"><table class="sum-table"><thead><tr><th style="text-align:left;">Transição</th><th>Eco. Custo Op. (R$)</th><th>Variação de Área (ha)</th><th>Eco. Combustível (R$)</th><th>Subtotal (R$)</th></tr></thead><tbody>'+transRows+'</tbody></table></div></div>';
+
+  const safraChainLabel=Object.keys(op.safras).join(' → ');
+  const obsEl=document.getElementById('fin_obs_'+opKey);
+  if(obsEl)obsEl.innerHTML=transTableHtml+'<div class="fin-grid"><div class="fin-card '+cls1+'"><div class="fin-icon">💰</div><div class="fin-lbl">Economia em Custo Operacional (soma das transições)</div><div class="fin-val '+cls1+'">'+fmtR(f.eco_custo_op)+'</div><div class="fin-sub">Soma de [(CHM÷Rend. safra anterior) − (CHM÷Rend. safra atual)] × Área, por transição sucessiva</div><div class="fin-formula">Σ transições ('+f.transitions.length+')</div></div><div class="fin-card '+(f.area_extra_base>=0?'pos':'neg')+'"><div class="fin-icon">📐</div><div class="fin-lbl">Variação de Área (Eficiência Motor)</div><div class="fin-val '+(f.area_extra_base>=0?'pos':'neg')+'">'+(f.area_extra_base>=0?'+ ':'− ')+fmtN(Math.abs(f.area_extra_base),1)+' ha</div><div class="fin-sub">Soma de Δ Ef. Motor × Área, por transição</div><div class="fin-formula">Σ transições ('+f.transitions.length+')</div></div><div class="fin-card '+cls2+'"><div class="fin-icon">⛽</div><div class="fin-lbl">Economia em Combustível (soma das transições)</div><div class="fin-val '+cls2+'">'+(f.eco_comb==null?'<span style="color:#94a3b8;font-size:13px;">Sem dado</span>':fmtR(f.eco_comb))+'</div><div class="fin-sub">Soma de (Consumo anterior − atual) × Diesel × Área, por transição</div><div class="fin-formula">Σ transições ('+f.transitions.length+')</div></div></div><div style="margin-top:11px;"><div class="panel" style="border-color:'+(totalObs>=0?'rgba(16,185,129,.3)':'rgba(239,68,68,.3)')+'"><div class="panel-hdr" style="color:'+(totalObs>=0?'var(--green)':'var(--red)')+'">Resultado Financeiro Líquido Observado (soma de todas as transições · '+safraChainLabel+')</div><div style="padding:14px 18px;display:flex;gap:28px;align-items:center;flex-wrap:wrap;"><div><div style="font-size:9px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;">Eco. Custo Op.</div><div style="font-family:DM Mono,monospace;font-size:15px;color:'+(f.eco_custo_op>=0?'var(--green)':'var(--red)')+';">'+fmtR(f.eco_custo_op)+'</div></div><div style="font-size:18px;color:var(--muted);">+</div><div><div style="font-size:9px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;">Eco. Combustível</div><div style="font-family:DM Mono,monospace;font-size:15px;color:'+(f.eco_comb==null?'var(--muted)':(f.eco_comb>=0?'var(--green)':'var(--red)'))+';">'+(f.eco_comb==null?'—':fmtR(f.eco_comb))+'</div></div><div style="font-size:18px;color:var(--muted);">=</div><div><div style="font-size:9px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;">TOTAL LÍQUIDO</div><div style="font-family:DM Mono,monospace;font-size:22px;font-weight:700;color:'+(totalObs>=0?'var(--green)':'var(--red)')+';">'+fmtR(totalObs)+'</div></div></div></div></div>';
+
+  const oppEl=document.getElementById('fin_opp_'+opKey);
+  if(oppEl){
+    if(!op.hasBench){oppEl.innerHTML='';}
+    else{
+      const t5=op.top5;
+      oppEl.innerHTML='<div class="fin-grid"><div class="fin-card opp"><div class="fin-icon">🎯</div><div class="fin-lbl">Potencial Eco. em Custo Operacional</div><div class="fin-val opp">'+fmtR(f.pot_custo_op)+'</div><div class="fin-sub">Se atingir Rendimento Real do Top 5 ('+fmtN(t5.rendimento,2)+' ha/h)</div><div class="fin-formula">= [(R$'+f.chm+'÷'+fmtN(cur.rendimento,3)+') − (R$'+f.chm+'÷'+fmtN(t5.rendimento,2)+')] × '+fmtN(cur.area,1)+'</div></div><div class="fin-card opp"><div class="fin-icon">📈</div><div class="fin-lbl">Potencial de Área a Mais</div><div class="fin-val opp">+ '+fmtN(f.area_extra_t5,1)+' ha</div><div class="fin-sub">Se atingir Ef. Motor do Top 5 ('+fmtN(t5.ef_motor,1)+'%) vs atual ('+fmtN(cur.ef_motor,1)+'%)</div><div class="fin-formula">= '+fmtN(t5.ef_motor-cur.ef_motor,2)+' pp × '+fmtN(cur.area,1)+' ha</div></div><div class="fin-card opp"><div class="fin-icon">⛽</div><div class="fin-lbl">Gap de Combustível vs Top 5</div><div class="fin-val opp">'+(f.gap_comb==null?'<span style="color:#94a3b8;font-size:13px;">Sem dado</span>':'+ '+fmtR(Math.abs(f.gap_comb)))+'</div><div class="fin-sub">'+(f.gap_comb!=null?'Consumo atual '+fmtN(cur.consumo,3)+' vs Top5 '+fmtN(t5.consumo,3)+' '+op.unidConsume:'Consumo não disponível')+'</div><div class="fin-formula">'+(f.gap_comb!=null?'= ('+fmtN(cur.consumo,4)+' − '+fmtN(t5.consumo,3)+') × R$'+f.dsl+' × '+fmtN(cur.area,1)+' [abs]':'—')+'</div></div></div><div style="margin-top:11px;"><div class="panel" style="border-color:rgba(34,211,238,.3)"><div class="panel-hdr" style="color:var(--cyan)">Total do Potencial de Ganho Ainda Não Capturado (vs Top 5)</div><div style="padding:14px 18px;display:flex;gap:28px;align-items:center;flex-wrap:wrap;"><div><div style="font-size:9px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;">Pot. Custo Op.</div><div style="font-family:DM Mono,monospace;font-size:15px;color:var(--cyan);">'+fmtR(f.pot_custo_op)+'</div></div><div style="font-size:18px;color:var(--muted);">+</div><div><div style="font-size:9px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;">Gap Combustível</div><div style="font-family:DM Mono,monospace;font-size:15px;color:var(--cyan);">'+(f.gap_comb==null?'—':fmtR(Math.abs(f.gap_comb)))+'</div></div><div style="font-size:18px;color:var(--muted);">=</div><div><div style="font-size:9px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;">TOTAL POTENCIAL</div><div style="font-family:DM Mono,monospace;font-size:22px;font-weight:700;color:var(--cyan);">'+fmtR(f.pot_custo_op+Math.abs(f.gap_comb||0))+'</div></div></div></div></div>';
+    }
+  }
+  const badgeEl=document.getElementById('badge_'+opKey);
+  if(badgeEl){const abs=Math.abs(totalObs);const s=abs.toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:0});badgeEl.textContent=(totalObs>=0?'+':'−')+'R$'+s;badgeEl.className='tab-badge '+(totalObs>=0?'pos':'neg');}
+  return{totalObs,totalOpp:op.hasBench?(f.pot_custo_op+Math.abs(f.gap_comb||0)):0};
+}
+
+// ══════════ INDICADORES COMPARATIVOS (sem Área/Dia e sem Motor Ligado Parado) ══════════
+function getIndicators(op){
+  return [
+    {label:'Área Operacional Total',unit:'ha',key:'area',dec:1,bm:null,t5v:null,low:false},
+    {label:'Rendimento Real',unit:'ha/h',key:'rendimento',dec:3,bm:op.hasBench?op.bench.rendimento:null,t5v:op.hasBench?op.top5.rendimento:null,low:false},
+    {label:'Eficiência Geral',unit:'%',key:'ef_geral',dec:2,bm:op.hasBench?op.bench.ef_geral:null,t5v:op.hasBench?op.top5.ef_geral:null,low:false},
+    {label:'Eficiência Motor',unit:'%',key:'ef_motor',dec:2,bm:op.hasBench?op.bench.ef_motor:null,t5v:op.hasBench?op.top5.ef_motor:null,low:false},
+    {label:'Consumo Médio',unit:op.unidConsume,key:'consumo',dec:3,bm:op.hasBench?op.bench.consumo:null,t5v:op.hasBench?op.top5.consumo:null,low:true},
+    {label:'Velocidade Trabalhando',unit:'km/h',key:'vel',dec:2,bm:null,t5v:null,low:false},
+    {label:'Sem Apontamento',unit:'%',key:'sem_apont',dec:2,bm:null,t5v:null,low:true},
+  ];
+}
+
+function buildEquipTableHTML(op,safraKey,equipList){
+  if(!equipList||!equipList.length)return '<div class="note" style="padding:10px 0;">Sem dados de equipamento para a safra '+safraKey+'.</div>';
+  const maxA=Math.max(...equipList.map(x=>x.area));
+  const minR=Math.min(...equipList.map(x=>x.rend));
+  const rows=equipList.map(e=>{
+    const tag=e.area===maxA?'<span class="badge green" style="margin-left:6px;">+ área</span>':(e.rend===minR?'<span class="badge red" style="margin-left:6px;">menor rend.</span>':'');
+    const cs=e.consumo!=null?fmtN(e.consumo,3):'<span style="color:#94a3b8;font-style:italic;">s/dado</span>';
+    const rc2=op.hasBench?(e.rend>=op.top5.rendimento?'var(--gold)':e.rend>=op.bench.rendimento?'var(--green)':'var(--label)'):'var(--label)';
+    const mc2=op.hasBench?(e.ef_motor>=op.top5.ef_motor?'var(--gold)':e.ef_motor>=op.bench.ef_motor?'var(--green)':'var(--label)'):'var(--label)';
+    return'<tr><td>'+e.eq+tag+'</td><td>'+fmtN(e.area,1)+'</td><td style="color:'+rc2+'">'+fmtN(e.rend,3)+'</td><td style="color:'+mc2+'">'+fmtN(e.ef_motor,1)+'%</td><td>'+fmtN(e.ef_geral,1)+'%</td><td>'+cs+'</td><td>'+(e.rpm!=null?fmtN(e.rpm,0):'—')+'</td><td>'+fmtN(e.vel,2)+'</td></tr>';
+  }).join('');
+  return '<div class="panel" style="margin-bottom:14px;"><div class="panel-hdr"><span>Safra '+safraKey+' · '+equipList.length+' equipamentos</span>'+(op.hasBench?'<span style="font-weight:400;color:var(--muted);font-size:9px;">🟡 supera Top5 · 🟢 acima benchmark médio</span>':'')+'</div><div style="overflow-x:auto;padding:0;"><table class="etable"><thead><tr><th style="padding-left:16px;text-align:left;">Equipamento</th><th>Área (ha)</th><th>Rend. (ha/h)</th><th>Ef.Motor (%)</th><th>Ef.Geral (%)</th><th>Consumo ('+op.unidConsume+')</th><th>RPM Méd. Efetivo</th><th>Vel. (km/h)</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+
+function buildOpTab(opKey){
+  const op=OPS_DATA[opKey],cur=op.safras[op.cur],base=op.safras[op.base];
+  const sKeys=Object.keys(op.safras),prev=op.safras[sKeys[1]],prevKey=sKeys[1];
+
+  function kpiCard(color,label,valueStr,unit,c1,c2,t5v,bv){
+    const bH=t5v!=null?'<div class="kb-item"><div class="kb-lbl">TOP 5</div><div class="kb-val green">'+fmtN(t5v,t5v<1?3:2)+' '+unit+'</div></div><div class="kb-item"><div class="kb-lbl">BENCH MÉDIO</div><div class="kb-val blue">'+fmtN(bv,bv<1?3:2)+' '+unit+'</div></div>':'<div class="kb-item"><div class="kb-lbl">Benchmark</div><div class="kb-val na">Não disponível</div></div>';
+    return'<div class="kpi-card c-'+color+'"><div class="kpi-label">'+label+' ('+unit+')</div><div class="kpi-value">'+valueStr+'<span class="kpi-unit">'+unit+'</span></div><div class="kpi-chips">'+(c1||'')+(c2||'')+'</div><div class="kpi-bench">'+bH+'</div></div>';
+  }
+  const ch=(v,l,low=false)=>chipHtml(v,l,low);
+  const p=(a,b)=>pct(a,b);
+  function lChip(a,b,lbl){const v=p(a,b);if(v==null)return'';const g=v<0;return'<span class="chip '+(g?'up':'down')+'">'+(v<0?'▼':'▲')+' '+(v>0?'+':'')+fmtN(Math.abs(v),1)+'%<span class="chip-lbl">'+lbl+'</span></span>';}
+
+  let rc='blue',mc='blue',gc='blue',cc='blue';
+  if(op.hasBench){
+    const bench=op.bench,t5=op.top5;
+    rc=cur.rendimento>=t5.rendimento?'cyan':cur.rendimento>=bench.rendimento?'green':'amber';
+    mc=cur.ef_motor>=t5.ef_motor?'cyan':cur.ef_motor>=bench.ef_motor?'green':'amber';
+    gc=cur.ef_geral>=t5.ef_geral?'cyan':cur.ef_geral>=bench.ef_geral?'green':'red';
+    cc=(cur.consumo!=null)?(cur.consumo<=t5.consumo?'cyan':cur.consumo<=bench.consumo?'green':'amber'):'blue';
+  }
+
+  const aHtml=op.alerta?'<div class="alert '+op.alerta.tipo+'"><span class="alert-icon">'+(op.alerta.tipo==='red'?'🚨':op.alerta.tipo==='amber'?'⚠️':'✅')+'</span><span>'+op.alerta.msg+'</span></div>':(!op.hasBench?'<div class="alert amber"><span class="alert-icon">ℹ️</span><span>Esta operação não possui benchmark de referência na planilha de origem. Os indicadores são exibidos apenas de forma informativa, sem comparação com médias regionais.</span></div>':'');
+  const baseEquipCount=(op.equipBySafra[op.base]||[]).length;
+  const dadoIncompletoHtml=(baseEquipCount>0&&baseEquipCount<=1)?'<div class="alert amber"><span class="alert-icon">⚠️</span><span><strong>Aviso de qualidade de dados:</strong> a safra base ('+op.base+') desta operação tem apenas '+baseEquipCount+' equipamento registrado na planilha, com poucos dias de operação. As variações percentuais vs. essa safra devem ser lidas com cautela — a amostra é pequena.</span></div>':'';
+
+  const indicators=getIndicators(op);
+  let compRows='';
+  for(const ind of indicators){
+    const cv=cur[ind.key];
+    const cols=sKeys.map((sk,i)=>{
+      const v=op.safras[sk][ind.key];
+      if(v==null)return'<td class="na">—</td>';
+      if(i===0)return'<td class="cur">'+fmtN(v,ind.dec)+'</td>';
+      const varV=pct(cv,v);const isBase=sk===op.base;
+      const vc=varV==null?'':(ind.low?(varV<0?'up':'dn'):(varV>0?'up':'dn'));
+      const vs=varV!=null?'<span class="vi '+vc+'">'+(varV>0?'▲':'▼')+fmtN(Math.abs(varV),1)+'%</span>':'';
+      return'<td class="'+(isBase?'base-col':'hist')+'">'+fmtN(v,ind.dec)+vs+'</td>';
+    }).join('');
+    const bmc=ind.bm!=null?'<td class="bm">'+fmtN(ind.bm,ind.bm<1?3:2)+'</td><td class="t5">'+fmtN(ind.t5v,ind.t5v<1?3:2)+'</td>':'<td class="na">—</td><td class="na">—</td>';
+    compRows+='<tr><td>'+ind.label+'</td><td class="unit">'+ind.unit+'</td>'+cols+bmc+'</tr>';
+  }
+  const sHdr=sKeys.map((sk,i)=>{const isBase=sk===op.base;return'<th style="'+(isBase?'color:var(--purple)':i===0?'color:#0f172a':'')+'">'+sk+(isBase?' (base)':'')+'</th>';}).join('');
+
+  const costBar='<div class="cost-bar"><span class="cb-title">⚙️ Premissas de Custo — '+op.nome+'</span><div class="cost-sep"></div><div class="cost-field"><label>💰 Custo Hora-Máquina</label><input type="number" class="cost-input" id="chm_'+opKey+'" value="'+op.defaultCHM+'" step="10" oninput="renderFin(\''+opKey+'\');updateSummary();"><span class="cost-hint">R$/h</span></div><div class="cost-field"><label>⛽ Custo Diesel</label><input type="number" class="cost-input" id="dsl_'+opKey+'" value="'+op.defaultDiesel+'" step="0.1" oninput="renderFin(\''+opKey+'\');updateSummary();"><span class="cost-hint">R$/L</span></div><div style="margin-left:auto;font-size:10px;color:var(--muted);">Valores recalculam automaticamente</div></div>';
+
+  // ── Detalhamento por Equipamento — todas as safras disponíveis ──
+  let equipAllSafrasHtml='<div class="spacer"></div><div class="sec-title">Detalhamento por Equipamento — Todas as Safras Disponíveis</div><div class="note" style="margin-bottom:12px;">Indicadores individuais por equipamento em cada safra (25/26, 24/25 e 23/24, quando disponíveis), incluindo RPM Médio Efetivo.</div>';
+  for(const sk of sKeys){
+    equipAllSafrasHtml+=buildEquipTableHTML(op,sk,op.equipBySafra[sk]);
+  }
+
+  document.getElementById('tab_'+opKey).innerHTML=
+    costBar+
+    aHtml+dadoIncompletoHtml+
+    '<div class="sec-title">Indicadores Principais — Safra Atual '+op.cur+'</div>'+
+    '<div class="kpi-grid">'+
+    kpiCard('blue','Área Operacional Total',fmtN(cur.area,1),'ha',ch(p(cur.area,prev?.area),'vs '+prevKey),ch(p(cur.area,base.area),'vs '+op.base),null,null)+
+    kpiCard(rc,'Rendimento Real',fmtN(cur.rendimento,3),'ha/h',ch(p(cur.rendimento,prev?.rendimento),'vs '+prevKey),ch(p(cur.rendimento,base.rendimento),'vs '+op.base),op.hasBench?op.top5.rendimento:null,op.hasBench?op.bench.rendimento:null)+
+    kpiCard(gc,'Eficiência Geral',fmtN(cur.ef_geral,2),'%',ch(p(cur.ef_geral,prev?.ef_geral),'vs '+prevKey),ch(p(cur.ef_geral,base.ef_geral),'vs '+op.base),op.hasBench?op.top5.ef_geral:null,op.hasBench?op.bench.ef_geral:null)+
+    kpiCard(mc,'Eficiência Motor',fmtN(cur.ef_motor,2),'%',ch(p(cur.ef_motor,prev?.ef_motor),'vs '+prevKey),ch(p(cur.ef_motor,base.ef_motor),'vs '+op.base),op.hasBench?op.top5.ef_motor:null,op.hasBench?op.bench.ef_motor:null)+
+    '</div><div style="height:10px;"></div><div class="kpi-grid">'+
+    kpiCard(cc,'Consumo Geral',cur.consumo!=null?fmtN(cur.consumo,3):'S/D',op.unidConsume,lChip(cur.consumo,prev?.consumo,'vs '+prevKey),lChip(cur.consumo,base.consumo,'vs '+op.base),(op.hasBench&&cur.consumo!=null)?op.top5.consumo:null,(op.hasBench&&cur.consumo!=null)?op.bench.consumo:null)+
+    kpiCard('blue','Velocidade Efetiva',fmtN(cur.vel,2),'km/h',ch(p(cur.vel,prev?.vel),'vs '+prevKey),ch(p(cur.vel,base.vel),'vs '+op.base),null,null)+
+    kpiCard('purple','Sem Apontamento',fmtN(cur.sem_apont,2),'%',lChip(cur.sem_apont,prev?.sem_apont,'vs '+prevKey),lChip(cur.sem_apont,base.sem_apont,'vs '+op.base),null,null)+
+    '</div>'+
+    '<div class="spacer"></div><div class="sec-title">Comparativo Histórico — Indicadores por Safra</div>'+
+    '<div class="legend"><span style="color:#0f172a;">⬜ Safra atual ('+op.cur+')</span>'+sKeys.filter(s=>s!==op.cur&&s!==op.base).map(s=>'<span style="color:var(--label);">◾ '+s+'</span>').join(' ')+'<span style="color:var(--purple);">🟣 '+op.base+' (base p/ cálculos)</span><span style="color:var(--blue);">🔵 Benchmark Médio (NE)</span><span style="color:var(--green);">🟢 Top 5 (NE)</span></div>'+
+    '<div class="panel"><div style="overflow-x:auto;padding:0;"><table class="ctable"><thead><tr><th style="padding-left:16px;text-align:left;">Indicador</th><th>Unidade</th>'+sHdr+'<th style="color:var(--blue)">Bench Médio</th><th style="color:var(--green)">Top 5</th></tr></thead><tbody>'+compRows+'</tbody></table></div></div>'+
+    '<div class="note">Variações ao lado de cada valor histórico comparam aquela safra com a safra atual. Verde = favorável; vermelho = piora. Este dashboard não inclui os indicadores "Área Operacional/Dia" e "Motor Ligado Parado". Benchmark: Nordeste'+(!op.hasBench?' (não disponível para esta operação)':'')+'.</div>'+
+    '<div class="spacer"></div><div class="sec-title gold">Ganhos Financeiros Já Observados — Soma das Transições Sucessivas entre Safras</div>'+
+    '<div id="fin_obs_'+opKey+'"></div>'+
+    (op.hasBench?('<div class="spacer"></div><div class="sec-title cyan">Oportunidades de Ganho — Simulando Top 5 Benchmark</div><div id="fin_opp_'+opKey+'"></div>'):'')+
+    equipAllSafrasHtml+
+    '<div style="margin-top:22px;padding:12px 0;border-top:1px solid var(--border);font-size:10px;color:var(--muted);">'+FARM_NAME+' · '+op.nome+' · Benchmark Nordeste'+(op.hasBench?'':' (sem benchmark)')+'</div>';
+}
+
+function updateSummary(){
+  const ob=document.getElementById('sumBodyObs'),op2=document.getElementById('sumBodyOpp'),kb=document.getElementById('sumBodyKpis'),cards=document.getElementById('summaryCards');
+  if(!ob)return;
+  let totO=0,totP=0,obR='',opR='',kR='',cH='';
+  for(const k of OP_ORDER){
+    const op=OPS_DATA[k],f=calcFin(k),cur=op.safras[op.cur];
+    const tO=f.eco_custo_op+(f.eco_comb||0);
+    totO+=tO;
+    const cen=tO>10000?'<span class="badge green">✅ Positivo</span>':tO<-5000?'<span class="badge red">🚨 Alerta</span>':'<span class="badge amber">⚖️ Neutro</span>';
+    obR+='<tr><td>'+op.icone+' '+op.nome+'</td><td style="color:var(--muted);font-size:11px;">'+op.base+'</td><td style="font-family:DM Mono,monospace;color:'+(f.eco_custo_op>=0?'var(--green)':'var(--red)')+';">'+fmtR(f.eco_custo_op)+'</td><td style="font-family:DM Mono,monospace;color:'+(f.eco_comb==null?'var(--muted)':(f.eco_comb>=0?'var(--green)':'var(--red)'))+';">'+(f.eco_comb==null?'—':fmtR(f.eco_comb))+'</td><td style="font-family:DM Mono,monospace;font-size:14px;font-weight:700;color:'+(tO>=0?'var(--green)':'var(--red)')+';">'+fmtR(tO)+'</td><td>'+cen+'</td></tr>';
+    if(op.hasBench){
+      const tP=f.pot_custo_op+Math.abs(f.gap_comb||0);totP+=tP;
+      opR+='<tr><td>'+op.icone+' '+op.nome+'</td><td style="font-family:DM Mono,monospace;color:var(--cyan);">'+fmtR(f.pot_custo_op)+'</td><td style="font-family:DM Mono,monospace;color:var(--cyan);">'+(f.gap_comb==null?'—':fmtR(Math.abs(f.gap_comb)))+'</td><td style="font-family:DM Mono,monospace;color:var(--label);">'+fmtN(f.area_extra_t5,1)+'</td><td style="font-family:DM Mono,monospace;font-size:14px;font-weight:700;color:var(--cyan);">'+fmtR(tP)+'</td></tr>';
+    }
+    kR+='<tr><td>'+op.icone+' '+op.nome+'</td><td style="font-family:DM Mono,monospace;">'+fmtN(cur.area,1)+'</td><td style="font-family:DM Mono,monospace;color:'+(op.hasBench&&cur.rendimento>=op.top5.rendimento?'var(--gold)':op.hasBench&&cur.rendimento>=op.bench.rendimento?'var(--green)':'var(--label)')+';">'+fmtN(cur.rendimento,3)+'</td><td style="font-family:DM Mono,monospace;">'+fmtN(cur.ef_motor,1)+'%</td><td style="font-family:DM Mono,monospace;">'+fmtN(cur.ef_geral,1)+'%</td><td style="font-family:DM Mono,monospace;">'+(cur.consumo!=null?fmtN(cur.consumo,3):'—')+'</td></tr>';
+    cH+='<div class="scard"><div class="scard-op">'+op.icone+' <strong>'+op.nome+'</strong><span style="font-size:10px;color:var(--muted);">· '+op.cur+'</span><span style="margin-left:auto;">'+cen+'</span></div><div style="font-size:10px;color:var(--muted);">Área: '+fmtN(cur.area,1)+' ha · Rend.: '+fmtN(cur.rendimento,3)+' ha/h · Ef.Motor: '+fmtN(cur.ef_motor,1)+'%</div><div class="scard-vals"><div><div class="scard-val-num '+(tO>=0?'pos':'neg')+'">'+fmtR(tO)+'</div><div class="scard-val-lbl">Resultado vs Base</div></div>'+(op.hasBench?('<div><div class="scard-val-num opp">'+fmtR(f.pot_custo_op+Math.abs(f.gap_comb||0))+'</div><div class="scard-val-lbl">Potencial vs Top5</div></div>'):'')+'</div></div>';
+  }
+  obR+='<tr class="total-row"><td colspan="2">TOTAL CONSOLIDADO — '+OP_ORDER.length+' OPERAÇÕES</td><td></td><td></td><td style="font-family:DM Mono,monospace;color:'+(totO>=0?'var(--green)':'var(--red)')+';">'+fmtR(totO)+'</td><td>'+(totO>=0?'<span class="badge green">✅ Positivo</span>':'<span class="badge red">🚨 Atenção</span>')+'</td></tr>';
+  opR+='<tr class="total-row"><td>TOTAL CONSOLIDADO (operações com benchmark)</td><td colspan="2"></td><td></td><td style="font-family:DM Mono,monospace;color:var(--cyan);">'+fmtR(totP)+'</td></tr>';
+  ob.innerHTML=obR;if(op2)op2.innerHTML=opR;kb.innerHTML=kR;cards.innerHTML=cH;
+}
+
+// ══════════ GRÁFICOS DE TENDÊNCIA (SVG puro) ══════════
+const TREND_COLORS = {rendimento:'#0e7490', ef_motor:'#047857', consumo:'#b45309'};
+function buildTrendCard(opKey){
+  const op=OPS_DATA[opKey];
+  const sKeys=Object.keys(op.safras).slice().reverse();
+  const W=520,H=190,padL=34,padR=38,padT=14,padB=26;
+  const innerW=W-padL-padR, innerH=H-padT-padB;
+  const rendVals=sKeys.map(s=>op.safras[s].rendimento);
+  const efVals=sKeys.map(s=>op.safras[s].ef_motor);
+  const consVals=sKeys.map(s=>op.safras[s].consumo).filter(v=>v!=null);
+  const rendMax=Math.max(...rendVals)*1.15, rendMin=0;
+  const efMax=100, efMin=0;
+  const consMax=consVals.length?Math.max(...sKeys.map(s=>op.safras[s].consumo||0))*1.2:1;
+  const n=sKeys.length;
+  const xStep = n>1 ? innerW/(n-1) : 0;
+  const xAt = i => padL + i*xStep;
+  const yAtRend = v => padT + innerH - ((v-rendMin)/(rendMax-rendMin||1))*innerH;
+  const yAtEf = v => padT + innerH - ((v-efMin)/(efMax-efMin||1))*innerH;
+  const yAtCons = v => padT + innerH - ((v/(consMax||1)))*innerH;
+  function pathFor(vals, yFn){
+    let d='';
+    vals.forEach((v,i)=>{ if(v==null)return; const x=xAt(i), y=yFn(v); d += (d===''?'M':'L')+x.toFixed(1)+','+y.toFixed(1)+' '; });
+    return d.trim();
+  }
+  const rendPath = pathFor(rendVals, yAtRend);
+  const efPath = pathFor(efVals, yAtEf);
+  const consPath = pathFor(sKeys.map(s=>op.safras[s].consumo), yAtCons);
+  function dots(vals,yFn,color){
+    return vals.map((v,i)=>{
+      if(v==null)return'';
+      const x=xAt(i), y=yFn(v);
+      return '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="3" fill="'+color+'" stroke="#ffffff" stroke-width="1.5"/>'+
+        '<text x="'+x.toFixed(1)+'" y="'+(y-7).toFixed(1)+'" text-anchor="middle" style="font-size:8.5px;font-family:DM Mono,monospace;font-weight:600;" fill="'+color+'">'+v.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'</text>';
+    }).join('');
+  }
+  const xLabels = sKeys.map((s,i)=>'<text x="'+xAt(i).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" style="font-size:8px;fill:'+(s===op.cur?'#0f172a':'#6b7280')+';font-family:DM Mono,monospace;">'+s+(s===op.base?' (base)':(s===op.cur?' (atual)':''))+'</text>').join('');
+  const gridLines = [0.25,0.5,0.75].map(f=>{ const y = padT + innerH*f; return '<line x1="'+padL+'" y1="'+y.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+y.toFixed(1)+'" stroke="rgba(15,23,42,.05)" stroke-width="1"/>'; }).join('');
+  const svg = '<svg class="trend-svg" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg">'+
+    gridLines+'<line x1="'+padL+'" y1="'+(padT+innerH)+'" x2="'+(W-padR)+'" y2="'+(padT+innerH)+'" stroke="#e1e5eb" stroke-width="1"/>'+
+    '<path d="'+consPath+'" fill="none" stroke="'+TREND_COLORS.consumo+'" stroke-width="1.6" stroke-dasharray="4,3" opacity="0.85"/>'+dots(sKeys.map(s=>op.safras[s].consumo), yAtCons, TREND_COLORS.consumo)+
+    '<path d="'+efPath+'" fill="none" stroke="'+TREND_COLORS.ef_motor+'" stroke-width="2"/>'+dots(efVals, yAtEf, TREND_COLORS.ef_motor)+
+    '<path d="'+rendPath+'" fill="none" stroke="'+TREND_COLORS.rendimento+'" stroke-width="2.4"/>'+dots(rendVals, yAtRend, TREND_COLORS.rendimento)+
+    xLabels+'</svg>';
+  const firstS = sKeys[0], lastS = sKeys[sKeys.length-1];
+  const varRend = pct(op.safras[lastS].rendimento, op.safras[firstS].rendimento);
+  const varEf = pct(op.safras[lastS].ef_motor, op.safras[firstS].ef_motor);
+  return '<div class="trend-card"><div class="trend-hdr"><div class="trend-title">'+op.icone+' '+op.nome+'</div><div class="trend-sub">'+n+' safras · '+firstS+' → '+lastS+'</div></div>'+svg+
+    '<div class="trend-legend"><div class="trend-legend-item"><div class="trend-dot" style="background:'+TREND_COLORS.rendimento+'"></div>Rendimento Real (ha/h) '+(varRend!=null?chipHtml(varRend,'',false):'')+'</div>'+
+    '<div class="trend-legend-item"><div class="trend-dot" style="background:'+TREND_COLORS.ef_motor+'"></div>Ef. Motor (%) '+(varEf!=null?chipHtml(varEf,'',false):'')+'</div>'+
+    '<div class="trend-legend-item"><div class="trend-dot" style="background:'+TREND_COLORS.consumo+';opacity:.85"></div>Consumo (L/ha, tracejado)</div></div></div>';
+}
+function buildTrendGrid(){
+  const grid=document.getElementById('trendGrid');
+  if(!grid)return;
+  let html='';
+  for(const k of OP_ORDER)html+=buildTrendCard(k);
+  grid.innerHTML=html;
+}
+
+function showTab(id,btn){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab_'+id).classList.add('active');
+  if(btn)btn.classList.add('active');
+}
+
+// ══════════ METAS (mesmo motor genérico usado nos dashboards anteriores) ══════════
+const META_TARGETS={};
+function getMetaInput(id){const el=document.getElementById(id);if(!el)return NaN;const v=parseFloat(el.value.replace(',','.'));return v;}
+function calcMeta(opKey){
+  const op=OPS_DATA[opKey],cur=op.safras[op.cur];
+  const chm=parseFloat(document.getElementById('meta_chm_'+opKey)?.value)||op.defaultCHM;
+  const dsl=parseFloat(document.getElementById('meta_dsl_'+opKey)?.value)||op.defaultDiesel;
+  const metaRend=getMetaInput('meta_rend_'+opKey);
+  const metaEf=getMetaInput('meta_ef_'+opKey);
+  const metaCons=getMetaInput('meta_cons_'+opKey);
+  const hasRend=isFinite(metaRend)&&metaRend>0;
+  const hasEf=isFinite(metaEf);
+  const hasCons=isFinite(metaCons)&&cur.consumo!=null;
+  const pot_custo_op=hasRend?(chm/cur.rendimento-chm/metaRend)*cur.area:null;
+  const area_extra=hasEf?(metaEf-cur.ef_motor)/100*cur.area:null;
+  const gap_comb=hasCons?(cur.consumo-metaCons)*dsl*cur.area:null;
+  const anySet=hasRend||hasEf||hasCons;
+  const total=(pot_custo_op||0)+Math.max(gap_comb||0,0);
+  return{chm,dsl,metaRend,metaEf,metaCons,hasRend,hasEf,hasCons,pot_custo_op,area_extra,gap_comb,anySet,total};
+}
+function metaCustoCardHTML(m,op,cur){
+  if(!m.hasRend)return '<div class="fin-card meta"><div class="fin-icon">🎯</div><div class="fin-lbl">Meta · Economia em Custo Operacional</div><div class="fin-val meta"><span style="color:#94a3b8;font-size:13px;">Defina a meta de Rendimento acima</span></div><div class="fin-sub">Compara Rendimento Real atual ('+fmtN(cur.rendimento,3)+' ha/h) com a meta definida</div><div class="fin-formula">—</div></div>';
+  return '<div class="fin-card meta"><div class="fin-icon">🎯</div><div class="fin-lbl">Meta · Economia em Custo Operacional</div><div class="fin-val meta">'+fmtR(m.pot_custo_op)+'</div><div class="fin-sub">Se atingir Rendimento Real de '+fmtN(m.metaRend,3)+' ha/h (atual: '+fmtN(cur.rendimento,3)+' ha/h)</div><div class="fin-formula">= [(R$'+m.chm+'÷'+fmtN(cur.rendimento,3)+') − (R$'+m.chm+'÷'+fmtN(m.metaRend,3)+')] × '+fmtN(cur.area,1)+' ha</div></div>';
+}
+function metaAreaCardHTML(m,op,cur){
+  if(!m.hasEf)return '<div class="fin-card meta"><div class="fin-icon">📐</div><div class="fin-lbl">Meta · Área Extra (Ef. Motor)</div><div class="fin-val meta"><span style="color:#94a3b8;font-size:13px;">Defina a meta de Ef. Motor acima</span></div><div class="fin-sub">Compara Eficiência de Motor atual ('+fmtN(cur.ef_motor,1)+'%) com a meta definida</div><div class="fin-formula">—</div></div>';
+  const neg=m.area_extra<0;
+  return '<div class="fin-card '+(neg?'neg':'meta')+'"><div class="fin-icon">📐</div><div class="fin-lbl">Meta · Área Extra (Ef. Motor)</div><div class="fin-val '+(neg?'neg':'meta')+'">'+(neg?'− ':'+ ')+fmtN(Math.abs(m.area_extra),1)+' ha</div><div class="fin-sub">Meta Ef. Motor '+fmtN(m.metaEf,1)+'% vs atual '+fmtN(cur.ef_motor,1)+'%</div><div class="fin-formula">= '+fmtN(m.metaEf-cur.ef_motor,2)+' pp × '+fmtN(cur.area,1)+' ha</div></div>';
+}
+function metaCombCardHTML(m,op,cur){
+  if(cur.consumo==null)return '<div class="fin-card meta"><div class="fin-icon">⛽</div><div class="fin-lbl">Meta · Economia em Combustível</div><div class="fin-val meta"><span style="color:#94a3b8;font-size:13px;">Sem dado de consumo</span></div><div class="fin-sub">Consumo não disponível nesta operação</div><div class="fin-formula">—</div></div>';
+  if(!m.hasCons)return '<div class="fin-card meta"><div class="fin-icon">⛽</div><div class="fin-lbl">Meta · Economia em Combustível</div><div class="fin-val meta"><span style="color:#94a3b8;font-size:13px;">Defina a meta de Consumo acima</span></div><div class="fin-sub">Compara Consumo atual ('+fmtN(cur.consumo,3)+' '+op.unidConsume+') com a meta definida</div><div class="fin-formula">—</div></div>';
+  const neg=m.gap_comb<0;
+  return '<div class="fin-card '+(neg?'neg':'meta')+'"><div class="fin-icon">⛽</div><div class="fin-lbl">Meta · Economia em Combustível</div><div class="fin-val '+(neg?'neg':'meta')+'">'+fmtR(m.gap_comb)+'</div><div class="fin-sub">Meta consumo '+fmtN(m.metaCons,3)+' vs atual '+fmtN(cur.consumo,3)+' '+op.unidConsume+'</div><div class="fin-formula">= ('+fmtN(cur.consumo,4)+' − '+fmtN(m.metaCons,3)+') × R$'+m.dsl+' × '+fmtN(cur.area,1)+'</div></div>';
+}
+function renderMeta(opKey){
+  const op=OPS_DATA[opKey],cur=op.safras[op.cur],m=calcMeta(opKey);
+  const el=document.getElementById('meta_result_'+opKey);
+  if(el){
+    if(!m.anySet){
+      el.innerHTML='<div class="meta-note-pending">📝 Defina ao menos uma meta acima (Rendimento, Ef. Motor ou Consumo) para simular o potencial de ganho desta operação na próxima safra.</div>';
+    }else{
+      el.innerHTML='<div class="fin-grid">'+metaCustoCardHTML(m,op,cur)+metaAreaCardHTML(m,op,cur)+metaCombCardHTML(m,op,cur)+'</div>'+
+        '<div style="margin-top:11px;"><div class="panel" style="border-color:rgba(167,139,250,.35)"><div class="panel-hdr" style="color:var(--purple)">Total do Potencial de Ganho — Se Atingir as Metas Definidas</div><div style="padding:14px 18px;display:flex;gap:28px;align-items:center;flex-wrap:wrap;"><div><div style="font-size:9px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;">Meta Custo Op.</div><div style="font-family:DM Mono,monospace;font-size:15px;color:var(--purple);">'+(m.hasRend?fmtR(m.pot_custo_op):'—')+'</div></div><div style="font-size:18px;color:var(--muted);">+</div><div><div style="font-size:9px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;">Meta Gap Combustível</div><div style="font-family:DM Mono,monospace;font-size:15px;color:var(--purple);">'+(m.hasCons?fmtR(Math.max(m.gap_comb,0)):'—')+'</div></div><div style="font-size:18px;color:var(--muted);">=</div><div><div style="font-size:9px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;">TOTAL POTENCIAL</div><div style="font-family:DM Mono,monospace;font-size:22px;font-weight:700;color:var(--purple);">'+fmtR(m.total)+'</div></div></div></div></div>';
+    }
+  }
+  updateMetaSummary();
+}
+function updateMetaSummary(){
+  const body=document.getElementById('metaSummaryBody');
+  if(!body)return;
+  let tot=0,anyAny=false,rows='';
+  for(const k of OP_ORDER){
+    const op=OPS_DATA[k],m=calcMeta(k);
+    if(m.anySet){anyAny=true;tot+=m.total;}
+    rows+='<tr><td>'+op.icone+' '+op.nome+'</td>'+
+      '<td style="font-family:DM Mono,monospace;'+(m.hasRend?'':'color:#94a3b8;font-style:italic;')+'">'+(m.hasRend?fmtN(m.metaRend,3)+' ha/h':'não definida')+'</td>'+
+      '<td style="font-family:DM Mono,monospace;'+(m.hasEf?'':'color:#94a3b8;font-style:italic;')+'">'+(m.hasEf?fmtN(m.metaEf,1)+'%':'não definida')+'</td>'+
+      '<td style="font-family:DM Mono,monospace;'+(m.hasCons?'':'color:#94a3b8;font-style:italic;')+'">'+(m.hasCons?fmtN(m.metaCons,3)+' '+op.unidConsume:(op.safras[op.cur].consumo==null?'s/dado':'não definida'))+'</td>'+
+      '<td style="font-family:DM Mono,monospace;font-size:14px;font-weight:700;color:'+(m.anySet?(m.total>=0?'var(--purple)':'var(--red)'):'var(--muted)')+';">'+(m.anySet?fmtR(m.total):'—')+'</td></tr>';
+  }
+  rows+='<tr class="total-row"><td colspan="4">POTENCIAL TOTAL CONSOLIDADO — TODAS AS OPERAÇÕES</td><td style="font-family:DM Mono,monospace;font-size:16px;font-weight:700;color:'+(tot>=0?'var(--purple)':'var(--red)')+';">'+fmtR(tot)+'</td></tr>';
+  body.innerHTML=rows;
+  const badgeEl=document.getElementById('badge_metas');
+  if(badgeEl){
+    if(!anyAny){badgeEl.textContent='—';badgeEl.className='tab-badge mix';}
+    else{const abs=Math.abs(tot);const s=abs.toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:0});badgeEl.textContent=(tot>=0?'+':'−')+'R$'+s;badgeEl.className='tab-badge '+(tot>=0?'pos':'neg');}
+  }
+}
+function buildMetasTab(){
+  let html='<div class="sec-title" style="border-bottom-color:var(--border);"><span style="width:3px;height:14px;border-radius:2px;background:var(--purple);display:inline-block;flex-shrink:0;"></span>Metas & Oportunidades — Simulação para a Próxima Safra</div>'+
+    '<div class="note" style="margin-bottom:18px;">Compare a safra atual de cada operação da '+FARM_NAME+' com metas que você mesmo define. Preencha Rendimento Real, Eficiência de Motor e/ou Consumo desejados. Os cálculos são atualizados automaticamente.</div>';
+  for(const k of OP_ORDER){
+    const op=OPS_DATA[k],cur=op.safras[op.cur];
+    html+='<div class="meta-panel" id="metapanel_'+k+'">'+
+      '<div class="meta-panel-hdr"><div class="meta-panel-title">'+op.icone+' '+op.nome+(op.hasBench?'':' <span style="font-size:9px;color:var(--muted);font-weight:400;">(sem benchmark de referência)</span>')+'</div><div class="meta-cur-tag">Safra atual ('+op.cur+'): '+fmtN(cur.rendimento,3)+' ha/h · Ef.Motor '+fmtN(cur.ef_motor,1)+'% · Consumo '+(cur.consumo!=null?fmtN(cur.consumo,3)+' '+op.unidConsume:'s/dado')+'</div></div>'+
+      '<div class="meta-input-row" style="margin-bottom:8px;">'+
+      '<label>🎯 Meta Rendimento Real</label><input type="text" inputmode="decimal" class="meta-input" id="meta_rend_'+k+'" placeholder="ex: '+fmtN(cur.rendimento*1.1,2)+'" oninput="renderMeta(\''+k+'\')"><span class="cost-hint">ha/h</span>'+
+      '<label style="margin-left:10px;">🎯 Meta Ef. Motor</label><input type="text" inputmode="decimal" class="meta-input" id="meta_ef_'+k+'" placeholder="ex: '+fmtN(Math.min(cur.ef_motor*1.1,100),1)+'" oninput="renderMeta(\''+k+'\')"><span class="cost-hint">%</span>'+
+      (cur.consumo!=null?('<label style="margin-left:10px;">🎯 Meta Consumo</label><input type="text" inputmode="decimal" class="meta-input" id="meta_cons_'+k+'" placeholder="ex: '+fmtN(cur.consumo*0.9,3)+'" oninput="renderMeta(\''+k+'\')"><span class="cost-hint">'+op.unidConsume+'</span>'):'')+
+      '</div>'+
+      '<div class="meta-input-row"><label>💰 Custo Hora-Máquina</label><input type="number" class="cost-input" style="width:90px;" id="meta_chm_'+k+'" value="'+op.defaultCHM+'" step="10" oninput="renderMeta(\''+k+'\')"><span class="cost-hint">R$/h</span>'+
+      '<label style="margin-left:10px;">⛽ Custo Diesel</label><input type="number" class="cost-input" style="width:90px;" id="meta_dsl_'+k+'" value="'+op.defaultDiesel+'" step="0.1" oninput="renderMeta(\''+k+'\')"><span class="cost-hint">R$/L</span></div>'+
+      '<div style="height:12px;"></div><div id="meta_result_'+k+'"></div>'+
+      '</div>';
+  }
+  html+='<div class="spacer"></div>'+
+    '<div class="sec-title gold">Resumo Geral — Potencial Total de Ganhos na Próxima Safra</div>'+
+    '<div class="note" style="margin-bottom:12px;">Soma do potencial de ganho de todas as operações, considerando apenas as metas efetivamente preenchidas acima</div>'+
+    '<div class="panel"><div style="overflow-x:auto;"><table class="sum-table"><thead><tr><th>Operação</th><th>Meta Rendimento</th><th>Meta Ef. Motor</th><th>Meta Consumo</th><th>Potencial Total (R$)</th></tr></thead><tbody id="metaSummaryBody"></tbody></table></div></div>';
+  document.getElementById('tab_metas').innerHTML=html;
+  for(const k of OP_ORDER)renderMeta(k);
+}
+
+for(const k of OP_ORDER){buildOpTab(k);renderFin(k);}
+updateSummary();
+buildTrendGrid();
+buildMetasTab();
+
+// ── THEME TOGGLE ──
+function toggleTheme() {
+  const isDark = document.documentElement.classList.toggle('dark');
+  document.getElementById('themeLabel').textContent = isDark ? 'Modo Escuro' : 'Modo Claro';
+}
+
+// ── MODO APRESENTAÇÃO ──
+(function(){
+  const spot = document.createElement('div');
+  spot.id = 'presSpotlight';
+  document.body.appendChild(spot);
+  let targetX = window.innerWidth / 2, targetY = window.innerHeight / 2;
+  let curX = targetX, curY = targetY;
+  let rafId = null;
+  function onMove(e){ targetX = e.clientX; targetY = e.clientY; }
+  window.addEventListener('mousemove', onMove, { passive: true });
+  window.addEventListener('resize', () => { targetX = window.innerWidth/2; targetY = window.innerHeight/2; });
+  function loop(){
+    curX += (targetX - curX) * 0.09;
+    curY += (targetY - curY) * 0.09;
+    spot.style.setProperty('--sx', curX.toFixed(1) + 'px');
+    spot.style.setProperty('--sy', curY.toFixed(1) + 'px');
+    rafId = requestAnimationFrame(loop);
+  }
+  function setPresentation(on){
+    document.documentElement.classList.toggle('presentation-mode', on);
+    const lbl = document.getElementById('presLabel');
+    if(lbl) lbl.textContent = on ? '🎯 Modo Apresentação ON' : '🎯 Modo Apresentação OFF';
+    const btn = document.getElementById('presBtn');
+    if(btn) btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if(on && !rafId){ loop(); }
+    if(!on && rafId){ cancelAnimationFrame(rafId); rafId = null; }
+  }
+  window.togglePresentation = function(){
+    setPresentation(!document.documentElement.classList.contains('presentation-mode'));
+  };
+  document.addEventListener('keydown', function(e){
+    if(e.altKey && (e.key === 'p' || e.key === 'P')){
+      e.preventDefault();
+      window.togglePresentation();
+    }
+  });
+})();
+</script>
+</body>
+</html>
