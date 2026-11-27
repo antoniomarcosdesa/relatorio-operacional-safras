@@ -71,3 +71,31 @@ def test_login_apptest():
     assert not at.session_state["auth"] if "auth" in at.session_state else True
     at.text_input[0].set_value("segredo-teste"); at.button[0].click(); at.run()
     assert at.session_state["auth"] is True and not at.exception
+
+
+def _bruto_xlsx():
+    import openpyxl
+    wb = openpyxl.Workbook(); ws = wb.active
+    ws.append(["Processo", "Equipamento", "Data", "Rendimento Real (ha/h)", "Eficiência Geral (%)",
+               "Eficiência de Motor (%)", "Sem Apontamento (%)", "Velocidade Média Efetiva (km/h)",
+               "RPM Médio em Efetivo", "Consumo (l)", "Consumo Médio (l/ha)", "Hora Parada",
+               "Área Operacional (ha)", "Tempo (h)", "Tempo Efetivo (h)"])
+    ws.append(["1601 - PULVERIZACAO", "Total", None, 30, .4, .6, 0, 15, 1900, 100, .5, 5, 400, 20, 10])
+    ws.append([None, "PV-01", "Total", 30, .4, .6, 0, 15, 1900, 100, .5, 5, 400, 20, 10])
+    for d, a in ((datetime(2026, 10, 1), 200), (datetime(2026, 11, 1), 200)):
+        ws.append([None, None, d, 30, .4, .6, 0, 15, 1900, 50, .25, 2.5, a, 10, 5])
+    b = io.BytesIO(); wb.save(b); b.seek(0)
+    return b
+
+
+def test_bruto_antes_depois():
+    from datetime import date
+    from generator.bruto import eh_bruto, parse_bruto
+    assert eh_bruto(_bruto_xlsx())
+    p = parse_bruto([("r.xlsx", _bruto_xlsx())], date(2026, 10, 15))
+    assert set(p["ops"]["pulverizacao"]["safras"]) == {"Antes", "Depois"}
+    assert p["ops"]["pulverizacao"]["safras"]["Antes"]["resumo"]["area"] == 200
+    with pytest.raises(ValueError):
+        parse_bruto([("r.xlsx", _bruto_xlsx())], date(2027, 1, 1))
+    html, _ = build_dashboard(p, "X", 400, 7, True, True)
+    assert "Depois" in html

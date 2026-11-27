@@ -23,6 +23,7 @@ import streamlit as st
 
 from generator import build_dashboard, build_parametrizacao, parse_parametrizacao, parse_workbooks
 from generator.benchmarks import CHM_PADRAO, DIESEL_PADRAO
+from generator.bruto import eh_bruto, parse_bruto
 from generator.modelos import modelo_operacoes, modelo_parametrizacao
 
 st.set_page_config(page_title="Relatórios Operacionais", page_icon="🌾", layout="centered")
@@ -105,6 +106,14 @@ def _aba_operacoes() -> None:
                               help="Desmarcado: usa só a safra mais recente de cada operação.")
     comp_bench = c2.checkbox("Comparar com benchmark Nordeste", value=True,
                              help="Desmarcado: mostra só os dados operacionais, sem oportunidades vs Top 5.")
+    bruto = bool(arqs) and any(eh_bruto(io.BytesIO(a.getvalue())) for a in arqs)
+    usar_corte, corte = False, date.today()
+    if bruto:
+        st.info("Dados brutos diários detectados (Processo / Equipamento / Data). Informe a data limite para "
+                "comparar **Antes x Depois**, ou deixe desmarcado para consolidar o período inteiro.")
+        usar_corte = st.checkbox("Comparar Antes x Depois com data limite", value=True, key="corte_ops")
+        corte = st.date_input("Início do 'Depois' (data limite)", value=date.today(), format="DD/MM/YYYY",
+                              key="dt_ops", disabled=not usar_corte)
     c3, c4 = st.columns(2)
     chm = c3.number_input("Custo hora-máquina (R$/h)", min_value=1.0, value=float(CHM_PADRAO), step=10.0)
     diesel = c4.number_input("Diesel (R$/L)", min_value=0.1, value=float(DIESEL_PADRAO), step=0.1)
@@ -126,7 +135,12 @@ def _aba_operacoes() -> None:
         nome = fazenda.strip() or padrao or "Fazenda"
         try:
             with st.spinner("Lendo as planilhas e gerando o dashboard..."):
-                parsed = parse_workbooks(_arquivos(arqs))
+                if bruto:
+                    parsed = parse_bruto(_arquivos(arqs), corte) if usar_corte else None
+                    if parsed is None:
+                        parsed = parse_bruto(_arquivos(arqs), date(2100, 1, 1), _unico=True)
+                else:
+                    parsed = parse_workbooks(_arquivos(arqs))
                 html, avisos = build_dashboard(parsed, nome, chm, diesel, comp_safras, comp_bench)
             st.session_state["res_ops"] = {
                 "html": html, "avisos": avisos, "arquivo": f"dashboard_{_slug(nome)}_{datetime.now():%Y%m%d}.html",
