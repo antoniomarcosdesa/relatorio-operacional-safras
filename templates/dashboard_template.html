@@ -270,6 +270,14 @@ html.presentation-mode .tab-content.active .panel{animation-delay:.22s;}
   html.presentation-mode .tab-content.active .panel{animation:none!important;}
   #presSpotlight{transition:none;}
 }
+
+/* ── barras de gargalos (tempos improdutivos) ── */
+.pos-block{margin-bottom:10px;}
+.pos-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:4px;}
+.pos-name{font-size:11px;color:var(--text);font-weight:500;}
+.pos-tag{font-family:'DM Mono',monospace;font-size:11px;font-weight:600;white-space:nowrap;}
+.pos-track{height:7px;background:var(--border);border-radius:4px;overflow:hidden;}
+.pos-fill{height:100%;border-radius:4px;}
 </style>
 <body>
 <header class="site-header">
@@ -277,13 +285,13 @@ html.presentation-mode .tab-content.active .panel{animation-delay:.22s;}
     <div class="logo-dot"></div>
     <div>
       <div class="logo-text">Dashboard Executivo — {{FARM}}</div>
-      <div class="logo-sub">Análise Operacional Multissafra · {{FARM}} · Benchmark Nordeste</div>
+      <div class="logo-sub">{{MODO_TXT}} · {{FARM}}</div>
     </div>
   </div>
   <div style="display:flex;align-items:center;gap:16px;">
     <div class="header-meta">
       <strong>Safra de Referência: {{REF_SAFRA}}</strong>
-      Gerado em {{GERADO_EM}} · Baseado na planilha de apontamentos da fazenda
+      {{PERIODO}} · Gerado em {{GERADO_EM}} · Solinftec
     </div>
     <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn" title="Alternar modo claro/escuro">
       <div class="toggle-track"><div class="toggle-thumb"></div></div>
@@ -303,35 +311,42 @@ html.presentation-mode .tab-content.active .panel{animation-delay:.22s;}
 
 <div id="tab_resumo" class="tab-content active">
   <div class="sec-title">Visão Consolidada — Todas as Operações</div>
-  <div class="note" style="margin-bottom:12px;">Dados extraídos da planilha de apontamentos da {{FARM}} (linhas "Total" de cada operação/safra). Os benchmarks de Rendimento Real, Eficiência de Motor, Eficiência Geral e Consumo são a tabela fixa de referência da região Nordeste, aplicada por família de operação: Soja (Plantio/Colheita), Milho (Plantio/Colheita), Fertilização a Lanço (KCl/Nitrogenado/Sólidos) e Pulverização; operações sem família reconhecida ficam sem benchmark. Os indicadores "Área Operacional/Dia" e "Motor Ligado Parado" não constam neste dashboard.{{WARNINGS_NOTE}}</div>
+  <div class="note" style="margin-bottom:12px;">{{NOTA_RESUMO}}</div>
   <div class="summary-cards" id="summaryCards"></div>
-
-  <div class="spacer"></div>
-  <div class="sec-title gold">Consolidado Financeiro — Ganhos Observados (Soma das Transições entre Safras)</div>
-  <div class="note" style="margin-bottom:12px;">Resultado líquido por operação · soma dos ganhos calculados em cada transição sucessiva de safra disponível · Custo hora-máquina e diesel conforme cada aba</div>
-  <div class="panel"><div style="overflow-x:auto;"><table class="sum-table"><thead><tr><th>Operação</th><th>Safra Base</th><th>Eco. Custo Op. (R$)</th><th>Eco. Combustível (R$)</th><th>Total Líquido (R$)</th><th>Cenário</th></tr></thead><tbody id="sumBodyObs"></tbody></table></div></div>
-
-  <div class="spacer"></div>
-  <div class="sec-title cyan">Oportunidade Total vs Top 5 Benchmark</div>
-  <div class="note" style="margin-bottom:12px;">Potencial de ganho se cada operação atingir o nível Top 5 do benchmark regional (NE) informado na planilha da fazenda.</div>
-  <div class="panel"><div style="overflow-x:auto;"><table class="sum-table"><thead><tr><th>Operação</th><th>Pot. Custo Op. (R$)</th><th>Gap Combustível (R$)</th><th>Pot. Área a Mais (ha)</th><th>Total Potencial (R$)</th></tr></thead><tbody id="sumBodyOpp"></tbody></table></div></div>
-
+  <div id="secObs">
+    <div class="spacer"></div>
+    <div class="sec-title gold">Consolidado Financeiro — Ganhos Observados (Soma das Transições entre Safras)</div>
+    <div class="note" style="margin-bottom:12px;">Resultado líquido por operação com mais de uma safra · soma dos ganhos calculados em cada transição sucessiva de safra disponível · Custo hora-máquina e diesel conforme cada aba</div>
+    <div class="panel"><div style="overflow-x:auto;"><table class="sum-table"><thead><tr><th>Operação</th><th>Safra Base</th><th>Eco. Custo Op. (R$)</th><th>Eco. Combustível (R$)</th><th>Total Líquido (R$)</th><th>Cenário</th></tr></thead><tbody id="sumBodyObs"></tbody></table></div></div>
+  </div>
+  <div id="secOpp">
+    <div class="spacer"></div>
+    <div class="sec-title cyan">Oportunidade Total vs Top 5 Benchmark</div>
+    <div class="note" style="margin-bottom:12px;">Potencial de ganho se cada operação atingir o nível Top 5 do benchmark regional (NE). Operações sem benchmark não entram nesta análise.</div>
+    <div class="panel"><div style="overflow-x:auto;"><table class="sum-table"><thead><tr><th>Operação</th><th>Pot. Custo Op. (R$)</th><th>Gap Combustível (R$)</th><th>Pot. Área a Mais (ha)</th><th>Total Potencial (R$)</th></tr></thead><tbody id="sumBodyOpp"></tbody></table></div></div>
+  </div>
   <div class="spacer"></div>
   <div class="sec-title">Indicadores Operacionais — Comparação entre Operações</div>
-  <div class="note" style="margin-bottom:12px;">Síntese · Safra atual de cada operação · Benchmark Nordeste (quando disponível)</div>
-  <div class="panel"><div style="overflow-x:auto;"><table class="ctable"><thead><tr><th style="padding-left:16px;text-align:left;">Operação</th><th>Área (ha)</th><th>Rendimento (ha/h)</th><th>Ef. Motor (%)</th><th>Ef. Geral (%)</th><th>Consumo</th></tr></thead><tbody id="sumBodyKpis"></tbody></table></div></div>
-
-  <div class="spacer"></div>
-  <div class="sec-title" style="border-bottom-color:var(--border);"><span style="width:3px;height:14px;border-radius:2px;background:#c2410c;display:inline-block;flex-shrink:0;"></span>Tendência das Safras — Evolução dos Indicadores por Operação</div>
-  <div class="note" style="margin-bottom:12px;">Comparativo do histórico de safras disponível para cada operação · Rendimento Real (ha/h), Eficiência de Motor (%) e Consumo (L/ha)</div>
-  <div class="trend-grid" id="trendGrid"></div>
+  <div class="note" style="margin-bottom:12px;">Síntese · Safra/período mais recente de cada operação · Benchmark Nordeste (quando disponível)</div>
+  <div class="panel"><div style="overflow-x:auto;"><table class="ctable"><thead><tr><th style="padding-left:16px;text-align:left;">Operação</th><th>Área (ha)</th><th>Rendimento (ha/h)</th><th>Ef. Motor (%)</th><th>Ef. Geral (%)</th><th>Consumo</th><th>Motor Lig. Parado (%)</th><th>Dias</th></tr></thead><tbody id="sumBodyKpis"></tbody></table></div></div>
+  <div id="secImprod">
+    <div class="spacer"></div>
+    <div class="sec-title" style="border-bottom-color:var(--border);"><span style="width:3px;height:14px;border-radius:2px;background:#c2410c;display:inline-block;flex-shrink:0;"></span>Principais Gargalos — Operações Improdutivas/Auxiliares por Operação</div>
+    <div class="note" style="margin-bottom:12px;">Maiores categorias de tempo improdutivo/auxiliar (deslocamento, manobra, manutenção, aguardando ordens, etc.) em cada operação — o detalhamento completo (top 10) está na aba de cada operação.</div>
+    <div class="trend-grid" id="improdSummaryGrid"></div>
+  </div>
+  <div id="secTrend">
+    <div class="spacer"></div>
+    <div class="sec-title" style="border-bottom-color:var(--border);"><span style="width:3px;height:14px;border-radius:2px;background:#c2410c;display:inline-block;flex-shrink:0;"></span>Tendência das Safras — Evolução dos Indicadores por Operação</div>
+    <div class="note" style="margin-bottom:12px;">Comparativo do histórico de safras disponível para cada operação (com mais de uma safra) · Rendimento Real (ha/h), Eficiência de Motor (%) e Consumo (L/ha)</div>
+    <div class="trend-grid" id="trendGrid"></div>
+  </div>
 </div>
-
 {{TAB_DIVS}}
 <div id="tab_metas" class="tab-content"></div>
 
 <footer class="dash-footer">
-  <span>{{FARM}} · Análise Operacional Multissafra · Benchmark Nordeste</span>
+  <span>{{FARM}} · {{MODO_TXT}}</span>
   <span>Gerado por Claude a partir da planilha de apontamentos</span>
 </footer>
 <script>
@@ -428,6 +443,7 @@ function getIndicators(op){
     {label:'Consumo Médio',unit:op.unidConsume,key:'consumo',dec:3,bm:op.hasBench?op.bench.consumo:null,t5v:op.hasBench?op.top5.consumo:null,low:true},
     {label:'Velocidade Trabalhando',unit:'km/h',key:'vel',dec:2,bm:null,t5v:null,low:false},
     {label:'Sem Apontamento',unit:'%',key:'sem_apont',dec:2,bm:null,t5v:null,low:true},
+    {label:'Motor Ligado Parado',unit:'%',key:'parada',dec:1,bm:(op.hasBench&&op.bench.parada!=null)?op.bench.parada:null,t5v:(op.hasBench&&op.top5.parada!=null)?op.top5.parada:null,low:true},
   ];
 }
 
@@ -440,12 +456,141 @@ function buildEquipTableHTML(op,safraKey,equipList){
     const cs=e.consumo!=null?fmtN(e.consumo,3):'<span style="color:#94a3b8;font-style:italic;">s/dado</span>';
     const rc2=op.hasBench?(e.rend>=op.top5.rendimento?'var(--gold)':e.rend>=op.bench.rendimento?'var(--green)':'var(--label)'):'var(--label)';
     const mc2=op.hasBench?(e.ef_motor>=op.top5.ef_motor?'var(--gold)':e.ef_motor>=op.bench.ef_motor?'var(--green)':'var(--label)'):'var(--label)';
-    return'<tr><td>'+e.eq+tag+'</td><td>'+fmtN(e.area,1)+'</td><td style="color:'+rc2+'">'+fmtN(e.rend,3)+'</td><td style="color:'+mc2+'">'+fmtN(e.ef_motor,1)+'%</td><td>'+fmtN(e.ef_geral,1)+'%</td><td>'+cs+'</td><td>'+(e.rpm!=null?fmtN(e.rpm,0):'—')+'</td><td>'+fmtN(e.vel,2)+'</td></tr>';
+    return'<tr><td>'+e.eq+tag+'</td><td>'+fmtN(e.area,1)+'</td><td style="color:'+rc2+'">'+fmtN(e.rend,3)+'</td><td style="color:'+mc2+'">'+fmtN(e.ef_motor,1)+'%</td><td>'+fmtN(e.ef_geral,1)+'%</td><td>'+cs+'</td><td>'+(e.rpm!=null?fmtN(e.rpm,0):'—')+'</td><td>'+fmtN(e.vel,2)+'</td><td>'+(e.parada!=null?fmtN(e.parada,1)+'%':'—')+'</td></tr>';
   }).join('');
-  return '<div class="panel" style="margin-bottom:14px;"><div class="panel-hdr"><span>Safra '+safraKey+' · '+equipList.length+' equipamentos</span>'+(op.hasBench?'<span style="font-weight:400;color:var(--muted);font-size:9px;">🟡 supera Top5 · 🟢 acima benchmark médio</span>':'')+'</div><div style="overflow-x:auto;padding:0;"><table class="etable"><thead><tr><th style="padding-left:16px;text-align:left;">Equipamento</th><th>Área (ha)</th><th>Rend. (ha/h)</th><th>Ef.Motor (%)</th><th>Ef.Geral (%)</th><th>Consumo ('+op.unidConsume+')</th><th>RPM Méd. Efetivo</th><th>Vel. (km/h)</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+  return '<div class="panel" style="margin-bottom:14px;"><div class="panel-hdr"><span>Safra '+safraKey+' · '+equipList.length+' equipamentos</span>'+(op.hasBench?'<span style="font-weight:400;color:var(--muted);font-size:9px;">🟡 supera Top5 · 🟢 acima benchmark médio</span>':'')+'</div><div style="overflow-x:auto;padding:0;"><table class="etable"><thead><tr><th style="padding-left:16px;text-align:left;">Equipamento</th><th>Área (ha)</th><th>Rend. (ha/h)</th><th>Ef.Motor (%)</th><th>Ef.Geral (%)</th><th>Consumo ('+op.unidConsume+')</th><th>RPM Méd. Efetivo</th><th>Vel. (km/h)</th><th>Motor Lig. Parado (%)</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+}
+
+// ── Oportunidade vs Top5 (apenas operações com benchmark; não há safra base/histórico) ──
+function calcOpp(opKey){
+  const op=OPS_DATA[opKey];
+  if(!op.hasBench)return null;
+  const cur=op.safras[op.cur],t5=op.top5,chm=getChm(opKey),dsl=getDsl(opKey);
+  const pot_custo_op=(chm/cur.rendimento-chm/t5.rendimento)*cur.area;
+  const area_extra_t5=(t5.ef_motor-cur.ef_motor)/100*cur.area;
+  const gap_comb=(cur.consumo!=null)?(cur.consumo-t5.consumo)*dsl*cur.area:null;
+  const total=pot_custo_op+Math.abs(gap_comb||0);
+  return{chm,dsl,pot_custo_op,area_extra_t5,gap_comb,total};
+}
+
+function renderOpp(opKey){
+  const op=OPS_DATA[opKey];
+  const el=document.getElementById('opp_'+opKey);
+  if(!el)return;
+  if(!op.hasBench){el.innerHTML='';return;}
+  const cur=op.safras[op.cur],t5=op.top5,f=calcOpp(opKey);
+  el.innerHTML='<div class="fin-grid"><div class="fin-card opp"><div class="fin-icon">🎯</div><div class="fin-lbl">Potencial Eco. em Custo Operacional</div><div class="fin-val opp">'+fmtR(f.pot_custo_op)+'</div><div class="fin-sub">Se atingir Rendimento Real do Top 5 ('+fmtN(t5.rendimento,2)+' ha/h)</div><div class="fin-formula">= [(R$'+f.chm+'÷'+fmtN(cur.rendimento,3)+') − (R$'+f.chm+'÷'+fmtN(t5.rendimento,2)+')] × '+fmtN(cur.area,1)+'</div></div><div class="fin-card opp"><div class="fin-icon">📈</div><div class="fin-lbl">Potencial de Área a Mais</div><div class="fin-val opp">+ '+fmtN(f.area_extra_t5,1)+' ha</div><div class="fin-sub">Se atingir Ef. Motor do Top 5 ('+fmtN(t5.ef_motor,1)+'%) vs atual ('+fmtN(cur.ef_motor,1)+'%)</div><div class="fin-formula">= '+fmtN(t5.ef_motor-cur.ef_motor,2)+' pp × '+fmtN(cur.area,1)+' ha</div></div><div class="fin-card opp"><div class="fin-icon">⛽</div><div class="fin-lbl">Gap de Combustível vs Top 5</div><div class="fin-val opp">'+(f.gap_comb==null?'<span style="color:#94a3b8;font-size:13px;">Sem dado</span>':'+ '+fmtR(Math.abs(f.gap_comb)))+'</div><div class="fin-sub">'+(f.gap_comb!=null?'Consumo atual '+fmtN(cur.consumo,3)+' vs Top5 '+fmtN(t5.consumo,3)+' '+op.unidConsume:'Consumo não disponível para cálculo')+'</div><div class="fin-formula">'+(f.gap_comb!=null?'= ('+fmtN(cur.consumo,4)+' − '+fmtN(t5.consumo,3)+') × R$'+f.dsl+' × '+fmtN(cur.area,1)+' [abs]':'—')+'</div></div></div><div style="margin-top:11px;"><div class="panel" style="border-color:rgba(34,211,238,.3)"><div class="panel-hdr" style="color:var(--cyan)">Total do Potencial de Ganho Ainda Não Capturado (vs Top 5)</div><div style="padding:14px 18px;display:flex;gap:28px;align-items:center;flex-wrap:wrap;"><div><div style="font-size:9px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;">Pot. Custo Op.</div><div style="font-family:DM Mono,monospace;font-size:15px;color:var(--cyan);">'+fmtR(f.pot_custo_op)+'</div></div><div style="font-size:18px;color:var(--muted);">+</div><div><div style="font-size:9px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;">Gap Combustível</div><div style="font-family:DM Mono,monospace;font-size:15px;color:var(--cyan);">'+(f.gap_comb==null?'—':fmtR(Math.abs(f.gap_comb)))+'</div></div><div style="font-size:18px;color:var(--muted);">=</div><div><div style="font-size:9px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;">TOTAL POTENCIAL</div><div style="font-family:DM Mono,monospace;font-size:22px;font-weight:700;color:var(--cyan);">'+fmtR(f.total)+'</div></div></div></div></div>';
+  const badgeEl=document.getElementById('badge_'+opKey);
+  if(badgeEl){const abs=Math.abs(f.total);const s=abs.toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:0});badgeEl.textContent='Δ R$'+s;badgeEl.className='tab-badge mix';}
+}
+
+
+// ── Tabela "Top 10 Operações Improdutivas/Auxiliares" ──
+function buildImprodutivasTableHTML(opKey){
+  const op=OPS_DATA[opKey],list=op.improdutivas||[];
+  if(!list.length)return '';
+  const maxH=Math.max(...list.map(x=>x.horas));
+  const rows=list.map((x,i)=>{
+    const pctBar=Math.max(4,(x.horas/maxH)*100);
+    return '<div class="pos-block"><div class="pos-top"><span class="pos-name">'+(i+1)+'. '+x.categoria+'</span><span class="pos-tag" style="color:var(--amber)">'+fmtN(x.horas,1)+' h</span></div><div class="pos-track"><div class="pos-fill" style="width:'+pctBar+'%;background:var(--amber);opacity:.75;"></div></div></div>';
+  }).join('');
+  return '<div class="spacer"></div><div class="sec-title" style="border-bottom-color:var(--border);"><span style="width:3px;height:14px;border-radius:2px;background:var(--amber);display:inline-block;flex-shrink:0;"></span>Top 10 Operações Improdutivas/Auxiliares</div>'+
+    '<div class="note" style="margin-bottom:12px;">Categorias de tempo improdutivo/auxiliar (deslocamento, manobra, manutenção, aguardando ordens, refeição, etc.) que mais consumiram horas nesta operação, do total de '+op.improdCount+' categorias registradas na planilha.</div>'+
+    '<div class="panel"><div style="padding:16px 18px;">'+rows+'</div></div>';
+}
+
+
+function buildOpTabSingle(opKey){
+  const op=OPS_DATA[opKey],cur=op.safras[op.cur];
+  const bdg=document.getElementById('badge_'+opKey);if(bdg&&!op.hasBench){bdg.textContent='Info';bdg.className='tab-badge mix';}
+  function kpiCard(color,label,valueStr,unit,t5v,bv){
+    const bHtml=t5v!=null?'<div class="kb-item"><div class="kb-lbl">TOP 5</div><div class="kb-val green">'+fmtN(t5v,t5v<1?3:2)+' '+unit+'</div></div><div class="kb-item"><div class="kb-lbl">BENCH MÉDIO</div><div class="kb-val blue">'+fmtN(bv,bv<1?3:2)+' '+unit+'</div></div>':'<div class="kb-item"><div class="kb-lbl">Benchmark</div><div class="kb-val na">Não disponível</div></div>';
+    return'<div class="kpi-card c-'+color+'"><div class="kpi-label">'+label+' ('+unit+')</div><div class="kpi-value">'+valueStr+'<span class="kpi-unit">'+unit+'</span></div><div class="kpi-bench">'+bHtml+'</div></div>';
+  }
+  let rc='blue',mc='blue',gc='blue',cc='blue';
+  if(op.hasBench){
+    const bench=op.bench,t5=op.top5;
+    rc=cur.rendimento>=t5.rendimento?'cyan':cur.rendimento>=bench.rendimento?'green':'amber';
+    mc=cur.ef_motor>=t5.ef_motor?'cyan':cur.ef_motor>=bench.ef_motor?'green':'amber';
+    gc=cur.ef_geral>=t5.ef_geral?'cyan':cur.ef_geral>=bench.ef_geral?'green':'red';
+    cc=(cur.consumo!=null)?(cur.consumo<=t5.consumo?'cyan':cur.consumo<=bench.consumo?'green':'amber'):'blue';
+  }
+  const periodoHtml='<div class="cost-bar" style="margin-bottom:14px;"><span class="cb-title">📅 Período Operacional — Safra '+op.cur+'</span><div class="cost-sep"></div><div class="cost-field"><label>Início</label><span style="font-family:DM Mono,monospace;font-weight:600;">'+(cur.inicio||'—')+'</span></div><div class="cost-field"><label>Fim</label><span style="font-family:DM Mono,monospace;font-weight:600;">'+(cur.fim||'—')+'</span></div><div class="cost-field"><label>🗓️ Dias Produtivos</label><span style="font-family:DM Mono,monospace;font-weight:700;color:var(--cyan);">'+(cur.dias!=null?cur.dias:'—')+'</span></div><div style="margin-left:auto;font-size:10px;color:var(--muted);">Área/dia calculada como área total ÷ dias do período informado na planilha</div></div>';
+
+  const refNote=(op.hasBench&&op.benchRef)?'<div class="alert amber"><span class="alert-icon">ℹ️</span><span>Benchmark de referência: <strong>'+op.benchRef+'</strong> (indicado na planilha para esta operação).</span></div>':'';
+  const noBenchNote=!op.hasBench?'<div class="alert amber"><span class="alert-icon">ℹ️</span><span>Esta operação não possui benchmark de referência. Os indicadores abaixo são exibidos apenas de forma informativa, sem comparação com médias regionais.</span></div>':'';
+
+  const costBar=op.hasBench?('<div class="cost-bar"><span class="cb-title">⚙️ Premissas de Custo — '+op.nome+'</span><div class="cost-sep"></div><div class="cost-field"><label>💰 Custo Hora-Máquina</label><input type="number" class="cost-input" id="chm_'+opKey+'" value="'+op.defaultCHM+'" step="10" oninput="renderOpp(\''+opKey+'\')"><span class="cost-hint">R$/h</span></div><div class="cost-field"><label>⛽ Custo Diesel</label><input type="number" class="cost-input" id="dsl_'+opKey+'" value="'+op.defaultDiesel+'" step="0.1" oninput="renderOpp(\''+opKey+'\')"><span class="cost-hint">R$/L</span></div><div style="margin-left:auto;font-size:10px;color:var(--muted);">Valores recalculam automaticamente</div></div>'):'';
+
+  const kpiGrid='<div class="kpi-grid">'+
+    kpiCard('blue','Área Operacional Total',fmtN(cur.area,1),'ha',null,null)+
+    kpiCard('blue','Área Operacional / Dia',fmtN(cur.area_dia,1),'ha/dia',null,null)+
+    kpiCard(rc,'Rendimento Real',fmtN(cur.rendimento,3),'ha/h',op.hasBench?op.top5.rendimento:null,op.hasBench?op.bench.rendimento:null)+
+    kpiCard('blue','Velocidade Efetiva',fmtN(cur.vel,2),'km/h',null,null)+
+    '</div><div style="height:10px;"></div><div class="kpi-grid">'+
+    kpiCard(gc,'Eficiência Geral',fmtN(cur.ef_geral,2),'%',op.hasBench?op.top5.ef_geral:null,op.hasBench?op.bench.ef_geral:null)+
+    kpiCard(mc,'Eficiência Motor',fmtN(cur.ef_motor,2),'%',op.hasBench?op.top5.ef_motor:null,op.hasBench?op.bench.ef_motor:null)+
+    kpiCard(cc,'Consumo Geral',cur.consumo!=null?fmtN(cur.consumo,3):'S/D',op.unidConsume,(op.hasBench&&cur.consumo!=null)?op.top5.consumo:null,(op.hasBench&&cur.consumo!=null)?op.bench.consumo:null)+
+    kpiCard('purple','Sem Apontamento',fmtN(cur.sem_apont,2),'%',null,null)+
+    '</div>'+extraKpiHTML(op,cur,(c,l,v,u,t5,bv)=>kpiCard(c,l,v,u,t5,bv),null);
+
+  const eq=op.equipBySafra[op.cur];
+  let eqRows='';
+  if(eq&&eq.length){
+    const maxA=Math.max(...eq.map(x=>x.area));
+    const minR=Math.min(...eq.map(x=>x.rend));
+    eqRows=eq.map(e=>{
+      const tag=e.area===maxA?'<span class="badge green" style="margin-left:6px;">+ área</span>':(e.rend===minR?'<span class="badge red" style="margin-left:6px;">menor rend.</span>':'');
+      const cs=e.consumo!=null?fmtN(e.consumo,3):'<span style="color:#94a3b8;font-style:italic;">s/dado</span>';
+      const rc2=op.hasBench?(e.rend>=op.top5.rendimento?'var(--gold)':e.rend>=op.bench.rendimento?'var(--green)':'var(--label)'):'var(--label)';
+      const mc2=op.hasBench?(e.ef_motor>=op.top5.ef_motor?'var(--gold)':e.ef_motor>=op.bench.ef_motor?'var(--green)':'var(--label)'):'var(--label)';
+      return'<tr><td>'+e.eq+tag+'</td><td>'+fmtN(e.area,1)+'</td><td style="color:'+rc2+'">'+fmtN(e.rend,3)+'</td><td style="color:'+mc2+'">'+fmtN(e.ef_motor,1)+'%</td><td>'+fmtN(e.ef_geral,1)+'%</td><td>'+cs+'</td><td>'+(e.rpm!=null?fmtN(e.rpm,0):'—')+'</td><td>'+fmtN(e.vel,2)+'</td><td>'+(e.parada!=null?fmtN(e.parada,1)+'%':'—')+'</td></tr>';
+    }).join('');
+  }
+  const eqSection=eq&&eq.length?('<div class="spacer"></div><div class="sec-title">Detalhamento por Equipamento — Safra '+op.cur+'</div>'+
+    '<div class="panel"><div class="panel-hdr"><span>Indicadores individuais · '+eq.length+' equipamentos</span>'+(op.hasBench?'<span style="font-weight:400;color:var(--muted);font-size:9px;">🟡 supera Top5 · 🟢 acima benchmark médio</span>':'')+'</div>'+
+    '<div style="overflow-x:auto;padding:0;"><table class="etable"><thead><tr><th style="padding-left:16px;text-align:left;">Equipamento</th><th>Área (ha)</th><th>Rend. (ha/h)</th><th>Ef.Motor (%)</th><th>Ef.Geral (%)</th><th>Consumo ('+op.unidConsume+')</th><th>RPM Méd. Efetivo</th><th>Vel. (km/h)</th><th>Motor Lig. Parado (%)</th></tr></thead><tbody>'+eqRows+'</tbody></table></div></div>'):'';
+
+  const oppSection=op.hasBench?('<div class="spacer"></div><div class="sec-title cyan">Oportunidade de Ganho — Simulando Top 5 Benchmark</div><div id="opp_'+opKey+'"></div>'):'';
+
+  document.getElementById('tab_'+opKey).innerHTML=
+    periodoHtml+costBar+noBenchNote+refNote+
+    '<div class="sec-title">Indicadores Principais — Safra '+op.cur+'</div>'+
+    kpiGrid+
+    oppSection+
+    eqSection+
+    buildImprodutivasTableHTML(opKey)+
+    '<div style="margin-top:22px;padding:12px 0;border-top:1px solid var(--border);font-size:10px;color:var(--muted);">'+FARM_NAME+' · '+op.nome+' · Solinftec · Benchmark Nordeste'+(op.hasBench?'':' (sem benchmark)')+'</div>';
+}
+
+
+
+// ── KPIs extras (gargalos): Motor Ligado Parado, tempo improdutivo, maior gargalo, equipamentos ──
+function gargaloCardHTML(op){
+  const l=op.improdutivas||[];
+  if(!l.length)return '<div class="kpi-card c-blue"><div class="kpi-label">Maior Gargalo</div><div class="kpi-value" style="font-size:15px;line-height:1.25;">S/D</div><div class="kpi-bench"><div class="kb-item"><div class="kb-lbl">Planilha</div><div class="kb-val na">Sem tempos improdutivos</div></div></div></div>';
+  const g=l[0];
+  return '<div class="kpi-card c-amber"><div class="kpi-label">Maior Gargalo (h)</div><div class="kpi-value" style="font-size:15px;line-height:1.25;">'+g.categoria+'</div><div class="kpi-bench"><div class="kb-item"><div class="kb-lbl">Horas</div><div class="kb-val" style="color:var(--amber)">'+fmtN(g.horas,1)+' h</div></div></div></div>';
+}
+function extraKpiHTML(op,cur,mk,chips){
+  let pc='blue';
+  if(op.hasBench&&cur.parada!=null&&op.bench.parada!=null){pc=cur.parada<=op.top5.parada?'cyan':cur.parada<=op.bench.parada?'green':'amber';}
+  const eqN=(op.equipBySafra[op.cur]||[]).length;
+  const hasP=op.hasBench&&cur.parada!=null&&op.bench.parada!=null;
+  return '<div style="height:10px;"></div><div class="kpi-grid">'+
+    mk(pc,'Motor Ligado Parado',cur.parada!=null?fmtN(cur.parada,1):'S/D','%',hasP?op.top5.parada:null,hasP?op.bench.parada:null,chips?chips.c1:'',chips?chips.c2:'')+
+    mk('amber','Improdutivo/Auxiliar',op.improdTotal!=null?fmtN(op.improdTotal,1):'S/D','h',null,null,'','')+
+    gargaloCardHTML(op)+
+    mk('blue','Equipamentos',String(eqN),'un',null,null,'','')+'</div>';
 }
 
 function buildOpTab(opKey){
+  const op=OPS_DATA[opKey];
+  if(Object.keys(op.safras).length>1)buildOpTabMulti(opKey);else buildOpTabSingle(opKey);
+}
+const isMulti=k=>Object.keys(OPS_DATA[k].safras).length>1;
+
+function buildOpTabMulti(opKey){
   const op=OPS_DATA[opKey],cur=op.safras[op.cur],base=op.safras[op.base];
   const sKeys=Object.keys(op.safras),prev=op.safras[sKeys[1]],prevKey=sKeys[1];
 
@@ -455,6 +600,7 @@ function buildOpTab(opKey){
   }
   const ch=(v,l,low=false)=>chipHtml(v,l,low);
   const p=(a,b)=>pct(a,b);
+  const lcN=(a,b,l)=>(a==null||b==null)?'':lChip(a,b,l);
   function lChip(a,b,lbl){const v=p(a,b);if(v==null)return'';const g=v<0;return'<span class="chip '+(g?'up':'down')+'">'+(v<0?'▼':'▲')+' '+(v>0?'+':'')+fmtN(Math.abs(v),1)+'%<span class="chip-lbl">'+lbl+'</span></span>';}
 
   let rc='blue',mc='blue',gc='blue',cc='blue';
@@ -466,7 +612,7 @@ function buildOpTab(opKey){
     cc=(cur.consumo!=null)?(cur.consumo<=t5.consumo?'cyan':cur.consumo<=bench.consumo?'green':'amber'):'blue';
   }
 
-  const aHtml=op.alerta?'<div class="alert '+op.alerta.tipo+'"><span class="alert-icon">'+(op.alerta.tipo==='red'?'🚨':op.alerta.tipo==='amber'?'⚠️':'✅')+'</span><span>'+op.alerta.msg+'</span></div>':(!op.hasBench?'<div class="alert amber"><span class="alert-icon">ℹ️</span><span>Esta operação não possui benchmark de referência na planilha de origem. Os indicadores são exibidos apenas de forma informativa, sem comparação com médias regionais.</span></div>':'');
+  const aHtml=op.alerta?'<div class="alert '+op.alerta.tipo+'"><span class="alert-icon">'+(op.alerta.tipo==='red'?'🚨':op.alerta.tipo==='amber'?'⚠️':'✅')+'</span><span>'+op.alerta.msg+'</span></div>':(!op.hasBench?'<div class="alert amber"><span class="alert-icon">ℹ️</span><span>Esta operação não possui benchmark de referência. Os indicadores são exibidos apenas de forma informativa, sem comparação com médias regionais.</span></div>':'');
   const baseEquipCount=(op.equipBySafra[op.base]||[]).length;
   const dadoIncompletoHtml=(baseEquipCount>0&&baseEquipCount<=1)?'<div class="alert amber"><span class="alert-icon">⚠️</span><span><strong>Aviso de qualidade de dados:</strong> a safra base ('+op.base+') desta operação tem apenas '+baseEquipCount+' equipamento registrado na planilha, com poucos dias de operação. As variações percentuais vs. essa safra devem ser lidas com cautela — a amostra é pequena.</span></div>':'';
 
@@ -510,37 +656,56 @@ function buildOpTab(opKey){
     kpiCard('blue','Velocidade Efetiva',fmtN(cur.vel,2),'km/h',ch(p(cur.vel,prev?.vel),'vs '+prevKey),ch(p(cur.vel,base.vel),'vs '+op.base),null,null)+
     kpiCard('purple','Sem Apontamento',fmtN(cur.sem_apont,2),'%',lChip(cur.sem_apont,prev?.sem_apont,'vs '+prevKey),lChip(cur.sem_apont,base.sem_apont,'vs '+op.base),null,null)+
     '</div>'+
+    extraKpiHTML(op,cur,(c,l,v,u,t5,bv,c1,c2)=>kpiCard(c,l,v,u,c1,c2,t5,bv),{c1:lcN(cur.parada,prev?.parada,'vs '+prevKey),c2:lcN(cur.parada,base.parada,'vs '+op.base)})+
     '<div class="spacer"></div><div class="sec-title">Comparativo Histórico — Indicadores por Safra</div>'+
     '<div class="legend"><span style="color:#0f172a;">⬜ Safra atual ('+op.cur+')</span>'+sKeys.filter(s=>s!==op.cur&&s!==op.base).map(s=>'<span style="color:var(--label);">◾ '+s+'</span>').join(' ')+'<span style="color:var(--purple);">🟣 '+op.base+' (base p/ cálculos)</span><span style="color:var(--blue);">🔵 Benchmark Médio (NE)</span><span style="color:var(--green);">🟢 Top 5 (NE)</span></div>'+
     '<div class="panel"><div style="overflow-x:auto;padding:0;"><table class="ctable"><thead><tr><th style="padding-left:16px;text-align:left;">Indicador</th><th>Unidade</th>'+sHdr+'<th style="color:var(--blue)">Bench Médio</th><th style="color:var(--green)">Top 5</th></tr></thead><tbody>'+compRows+'</tbody></table></div></div>'+
-    '<div class="note">Variações ao lado de cada valor histórico comparam aquela safra com a safra atual. Verde = favorável; vermelho = piora. Este dashboard não inclui os indicadores "Área Operacional/Dia" e "Motor Ligado Parado". Benchmark: Nordeste'+(!op.hasBench?' (não disponível para esta operação)':'')+'.</div>'+
+    '<div class="note">Variações ao lado de cada valor histórico comparam aquela safra com a safra atual. Verde = favorável; vermelho = piora. Motor Ligado Parado: valor da planilha ou, quando ausente, calculado pela fórmula descrita no Resumo. Benchmark: Nordeste'+(!op.hasBench?' (não disponível para esta operação)':'')+'.</div>'+
     '<div class="spacer"></div><div class="sec-title gold">Ganhos Financeiros Já Observados — Soma das Transições Sucessivas entre Safras</div>'+
     '<div id="fin_obs_'+opKey+'"></div>'+
     (op.hasBench?('<div class="spacer"></div><div class="sec-title cyan">Oportunidades de Ganho — Simulando Top 5 Benchmark</div><div id="fin_opp_'+opKey+'"></div>'):'')+
     equipAllSafrasHtml+
+    buildImprodutivasTableHTML(opKey)+
     '<div style="margin-top:22px;padding:12px 0;border-top:1px solid var(--border);font-size:10px;color:var(--muted);">'+FARM_NAME+' · '+op.nome+' · Benchmark Nordeste'+(op.hasBench?'':' (sem benchmark)')+'</div>';
 }
 
 function updateSummary(){
-  const ob=document.getElementById('sumBodyObs'),op2=document.getElementById('sumBodyOpp'),kb=document.getElementById('sumBodyKpis'),cards=document.getElementById('summaryCards');
-  if(!ob)return;
-  let totO=0,totP=0,obR='',opR='',kR='',cH='';
+  const ob=document.getElementById('sumBodyObs'),op2=document.getElementById('sumBodyOpp'),kb=document.getElementById('sumBodyKpis'),cards=document.getElementById('summaryCards'),improdGrid=document.getElementById('improdSummaryGrid');
+  if(!kb)return;
+  let totO=0,totP=0,nObs=0,nOpp=0,nImp=0,obR='',opR='',kR='',cH='',improdHtml='';
+  const mono='font-family:DM Mono,monospace;';
   for(const k of OP_ORDER){
-    const op=OPS_DATA[k],f=calcFin(k),cur=op.safras[op.cur];
-    const tO=f.eco_custo_op+(f.eco_comb||0);
-    totO+=tO;
-    const cen=tO>10000?'<span class="badge green">✅ Positivo</span>':tO<-5000?'<span class="badge red">🚨 Alerta</span>':'<span class="badge amber">⚖️ Neutro</span>';
-    obR+='<tr><td>'+op.icone+' '+op.nome+'</td><td style="color:var(--muted);font-size:11px;">'+op.base+'</td><td style="font-family:DM Mono,monospace;color:'+(f.eco_custo_op>=0?'var(--green)':'var(--red)')+';">'+fmtR(f.eco_custo_op)+'</td><td style="font-family:DM Mono,monospace;color:'+(f.eco_comb==null?'var(--muted)':(f.eco_comb>=0?'var(--green)':'var(--red)'))+';">'+(f.eco_comb==null?'—':fmtR(f.eco_comb))+'</td><td style="font-family:DM Mono,monospace;font-size:14px;font-weight:700;color:'+(tO>=0?'var(--green)':'var(--red)')+';">'+fmtR(tO)+'</td><td>'+cen+'</td></tr>';
-    if(op.hasBench){
-      const tP=f.pot_custo_op+Math.abs(f.gap_comb||0);totP+=tP;
-      opR+='<tr><td>'+op.icone+' '+op.nome+'</td><td style="font-family:DM Mono,monospace;color:var(--cyan);">'+fmtR(f.pot_custo_op)+'</td><td style="font-family:DM Mono,monospace;color:var(--cyan);">'+(f.gap_comb==null?'—':fmtR(Math.abs(f.gap_comb)))+'</td><td style="font-family:DM Mono,monospace;color:var(--label);">'+fmtN(f.area_extra_t5,1)+'</td><td style="font-family:DM Mono,monospace;font-size:14px;font-weight:700;color:var(--cyan);">'+fmtR(tP)+'</td></tr>';
+    const op=OPS_DATA[k],f=calcFin(k),cur=op.safras[op.cur],hist=isMulti(k);
+    let tO=null,tP=null,cen='<span class="badge amber">ℹ️ Sem benchmark</span>';
+    if(hist){
+      tO=f.eco_custo_op+(f.eco_comb||0);totO+=tO;nObs++;
+      cen=tO>10000?'<span class="badge green">✅ Positivo</span>':tO<-5000?'<span class="badge red">🚨 Alerta</span>':'<span class="badge amber">⚖️ Neutro</span>';
+      obR+='<tr><td>'+op.icone+' '+op.nome+'</td><td style="color:var(--muted);font-size:11px;">'+op.base+'</td><td style="'+mono+'color:'+(f.eco_custo_op>=0?'var(--green)':'var(--red)')+';">'+fmtR(f.eco_custo_op)+'</td><td style="'+mono+'color:'+(f.eco_comb==null?'var(--muted)':(f.eco_comb>=0?'var(--green)':'var(--red)'))+';">'+(f.eco_comb==null?'—':fmtR(f.eco_comb))+'</td><td style="'+mono+'font-size:14px;font-weight:700;color:'+(tO>=0?'var(--green)':'var(--red)')+';">'+fmtR(tO)+'</td><td>'+cen+'</td></tr>';
     }
-    kR+='<tr><td>'+op.icone+' '+op.nome+'</td><td style="font-family:DM Mono,monospace;">'+fmtN(cur.area,1)+'</td><td style="font-family:DM Mono,monospace;color:'+(op.hasBench&&cur.rendimento>=op.top5.rendimento?'var(--gold)':op.hasBench&&cur.rendimento>=op.bench.rendimento?'var(--green)':'var(--label)')+';">'+fmtN(cur.rendimento,3)+'</td><td style="font-family:DM Mono,monospace;">'+fmtN(cur.ef_motor,1)+'%</td><td style="font-family:DM Mono,monospace;">'+fmtN(cur.ef_geral,1)+'%</td><td style="font-family:DM Mono,monospace;">'+(cur.consumo!=null?fmtN(cur.consumo,3):'—')+'</td></tr>';
-    cH+='<div class="scard"><div class="scard-op">'+op.icone+' <strong>'+op.nome+'</strong><span style="font-size:10px;color:var(--muted);">· '+op.cur+'</span><span style="margin-left:auto;">'+cen+'</span></div><div style="font-size:10px;color:var(--muted);">Área: '+fmtN(cur.area,1)+' ha · Rend.: '+fmtN(cur.rendimento,3)+' ha/h · Ef.Motor: '+fmtN(cur.ef_motor,1)+'%</div><div class="scard-vals"><div><div class="scard-val-num '+(tO>=0?'pos':'neg')+'">'+fmtR(tO)+'</div><div class="scard-val-lbl">Resultado vs Base</div></div>'+(op.hasBench?('<div><div class="scard-val-num opp">'+fmtR(f.pot_custo_op+Math.abs(f.gap_comb||0))+'</div><div class="scard-val-lbl">Potencial vs Top5</div></div>'):'')+'</div></div>';
+    if(op.hasBench){
+      tP=f.pot_custo_op+Math.abs(f.gap_comb||0);totP+=tP;nOpp++;
+      if(!hist)cen=tP>30000?'<span class="badge amber">⚖️ Gap relevante</span>':'<span class="badge green">✅ Próximo do Top5</span>';
+      opR+='<tr><td>'+op.icone+' '+op.nome+'</td><td style="'+mono+'color:var(--cyan);">'+fmtR(f.pot_custo_op)+'</td><td style="'+mono+'color:var(--cyan);">'+(f.gap_comb==null?'—':fmtR(Math.abs(f.gap_comb)))+'</td><td style="'+mono+'color:var(--label);">'+fmtN(f.area_extra_t5,1)+'</td><td style="'+mono+'font-size:14px;font-weight:700;color:var(--cyan);">'+fmtR(tP)+'</td></tr>';
+    }
+    const rcol=op.hasBench&&cur.rendimento>=op.top5.rendimento?'var(--gold)':op.hasBench&&cur.rendimento>=op.bench.rendimento?'var(--green)':'var(--label)';
+    kR+='<tr><td>'+op.icone+' '+op.nome+'</td><td style="'+mono+'">'+fmtN(cur.area,1)+'</td><td style="'+mono+'color:'+rcol+';">'+fmtN(cur.rendimento,3)+'</td><td style="'+mono+'">'+fmtN(cur.ef_motor,1)+'%</td><td style="'+mono+'">'+fmtN(cur.ef_geral,1)+'%</td><td style="'+mono+'">'+(cur.consumo!=null?fmtN(cur.consumo,3):'—')+'</td><td style="'+mono+'">'+(cur.parada!=null?fmtN(cur.parada,1)+'%':'—')+'</td><td style="'+mono+'">'+(cur.dias!=null?cur.dias:'—')+'</td></tr>';
+    let vals='';
+    if(hist)vals+='<div><div class="scard-val-num '+(tO>=0?'pos':'neg')+'">'+fmtR(tO)+'</div><div class="scard-val-lbl">Resultado vs Base</div></div>';
+    if(op.hasBench)vals+='<div><div class="scard-val-num opp">'+fmtR(tP)+'</div><div class="scard-val-lbl">Potencial vs Top5</div></div>';
+    cH+='<div class="scard"><div class="scard-op">'+op.icone+' <strong>'+op.nome+'</strong><span style="font-size:10px;color:var(--muted);">· '+op.cur+'</span><span style="margin-left:auto;">'+cen+'</span></div><div style="font-size:10px;color:var(--muted);">Área: '+fmtN(cur.area,1)+' ha · Rend.: '+fmtN(cur.rendimento,3)+' ha/h · Ef.Motor: '+fmtN(cur.ef_motor,1)+'%'+(cur.dias!=null?' · '+cur.dias+' dias':'')+'</div>'+(vals?'<div class="scard-vals">'+vals+'</div>':'<div class="note" style="margin-top:8px;">Sem comparação disponível (uma safra, sem benchmark)</div>')+'</div>';
+    const top5i=(op.improdutivas||[]).slice(0,5);
+    if(top5i.length){
+      nImp++;
+      const maxH=Math.max(...top5i.map(x=>x.horas));
+      const bars=top5i.map(x=>'<div class="pos-block" style="margin-bottom:7px;"><div class="pos-top"><span class="pos-name" style="font-size:9px;">'+x.categoria+'</span><span class="pos-tag" style="font-size:9px;color:var(--amber)">'+fmtN(x.horas,1)+'h</span></div><div class="pos-track" style="height:5px;"><div class="pos-fill" style="width:'+Math.max(4,x.horas/maxH*100)+'%;background:var(--amber);opacity:.75;"></div></div></div>').join('');
+      improdHtml+='<div class="trend-card"><div class="trend-hdr"><div class="trend-title">'+op.icone+' '+op.nome+'</div><div class="trend-sub">'+op.improdCount+' categorias</div></div>'+bars+'</div>';
+    }
   }
-  obR+='<tr class="total-row"><td colspan="2">TOTAL CONSOLIDADO — '+OP_ORDER.length+' OPERAÇÕES</td><td></td><td></td><td style="font-family:DM Mono,monospace;color:'+(totO>=0?'var(--green)':'var(--red)')+';">'+fmtR(totO)+'</td><td>'+(totO>=0?'<span class="badge green">✅ Positivo</span>':'<span class="badge red">🚨 Atenção</span>')+'</td></tr>';
-  opR+='<tr class="total-row"><td>TOTAL CONSOLIDADO (operações com benchmark)</td><td colspan="2"></td><td></td><td style="font-family:DM Mono,monospace;color:var(--cyan);">'+fmtR(totP)+'</td></tr>';
-  ob.innerHTML=obR;if(op2)op2.innerHTML=opR;kb.innerHTML=kR;cards.innerHTML=cH;
+  if(nObs)obR+='<tr class="total-row"><td colspan="2">TOTAL CONSOLIDADO — '+nObs+' OPERAÇ'+(nObs>1?'ÕES':'ÃO')+'</td><td></td><td></td><td style="'+mono+'color:'+(totO>=0?'var(--green)':'var(--red)')+';">'+fmtR(totO)+'</td><td>'+(totO>=0?'<span class="badge green">✅ Positivo</span>':'<span class="badge red">🚨 Atenção</span>')+'</td></tr>';
+  if(nOpp)opR+='<tr class="total-row"><td>TOTAL CONSOLIDADO (operações com benchmark)</td><td colspan="2"></td><td></td><td style="'+mono+'color:var(--cyan);">'+fmtR(totP)+'</td></tr>';
+  if(ob)ob.innerHTML=obR;if(op2)op2.innerHTML=opR;kb.innerHTML=kR;cards.innerHTML=cH;if(improdGrid)improdGrid.innerHTML=improdHtml;
+  const show=(id,on)=>{const e=document.getElementById(id);if(e)e.style.display=on?'':'none';};
+  show('secObs',nObs>0);show('secOpp',nOpp>0);show('secImprod',nImp>0);
 }
 
 // ══════════ GRÁFICOS DE TENDÊNCIA (SVG puro) ══════════
@@ -598,8 +763,9 @@ function buildTrendGrid(){
   const grid=document.getElementById('trendGrid');
   if(!grid)return;
   let html='';
-  for(const k of OP_ORDER)html+=buildTrendCard(k);
+  for(const k of OP_ORDER)if(isMulti(k))html+=buildTrendCard(k);
   grid.innerHTML=html;
+  const st=document.getElementById('secTrend');if(st)st.style.display=html?'':'none';
 }
 
 function showTab(id,btn){
@@ -680,7 +846,7 @@ function updateMetaSummary(){
 }
 function buildMetasTab(){
   let html='<div class="sec-title" style="border-bottom-color:var(--border);"><span style="width:3px;height:14px;border-radius:2px;background:var(--purple);display:inline-block;flex-shrink:0;"></span>Metas & Oportunidades — Simulação para a Próxima Safra</div>'+
-    '<div class="note" style="margin-bottom:18px;">Compare a safra atual de cada operação da '+FARM_NAME+' com metas que você mesmo define. Preencha Rendimento Real, Eficiência de Motor e/ou Consumo desejados. Os cálculos são atualizados automaticamente.</div>';
+    '<div class="note" style="margin-bottom:18px;">Compare a safra atual de cada operação da '+FARM_NAME+' com metas que você mesmo define. Inclusive operações sem benchmark podem ter metas próprias. Preencha Rendimento Real, Eficiência de Motor e/ou Consumo desejados — os campos ficam em branco propositalmente. Os cálculos são atualizados automaticamente.</div>';
   for(const k of OP_ORDER){
     const op=OPS_DATA[k],cur=op.safras[op.cur];
     html+='<div class="meta-panel" id="metapanel_'+k+'">'+
@@ -703,7 +869,7 @@ function buildMetasTab(){
   for(const k of OP_ORDER)renderMeta(k);
 }
 
-for(const k of OP_ORDER){buildOpTab(k);renderFin(k);}
+for(const k of OP_ORDER){buildOpTab(k);if(isMulti(k))renderFin(k);else renderOpp(k);}
 updateSummary();
 buildTrendGrid();
 buildMetasTab();

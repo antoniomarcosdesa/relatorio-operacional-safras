@@ -1,0 +1,82 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Dashboard · Parametrização de RPM (meta __META__) · __TITULO_TXT__</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f4f6f3;--card:#fff;--tx:#1c2a1f;--mu:#667568;--bd:#dfe5dc;--a:#8a97a3;--d:#2e8b57;--m:#d9534f;--ac:#367c2b}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12171380;--bg:#121713;--card:#1b231d;--tx:#e8efe9;--mu:#9aa89c;--bd:#2c382f;--a:#7c8995;--d:#4fc27f;--m:#ef7a76;--ac:#6fcf5e}}
+:root[data-theme="dark"]{--bg:#121713;--card:#1b231d;--tx:#e8efe9;--mu:#9aa89c;--bd:#2c382f;--a:#7c8995;--d:#4fc27f;--m:#ef7a76;--ac:#6fcf5e}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif;padding:16px}
+h1{font-size:20px;margin:0}.sub{color:var(--mu);font-size:12px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:14px 0;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:8px 0;z-index:5}
+label{font-size:11px;color:var(--mu);display:flex;flex-direction:column;gap:2px}
+select{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px 8px;font-size:13px}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}
+.k .c b{display:block;font-size:22px}.k .c span{font-size:11px;color:var(--mu)}.dl{font-size:12px;font-weight:600}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:10px;margin-top:10px}
+.c h3{margin:0 0 6px;font-size:13px}canvas{max-height:260px}
+.w{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:12px;min-width:640px}th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{color:var(--mu);font-weight:600}.ins li{margin:6px 0}.ins ul{margin:0;padding-left:18px}.warn{color:#c98a00;font-size:11px}
+.ok{color:var(--d)}.bad{color:var(--m)}
+</style></head><body>
+<h1>Parametrização de RPM · __TITULO__</h1>
+<div class="sub">Meta: __META__ rpm em trabalho efetivo · Antes: __ANTES_TXT__ · Depois: __DEPOIS_TXT__ · Gerado em __GERADO_EM__</div>
+<div class="bar">
+<label>Máquina<select id="fe"><option>Todas</option>__EQUIP_OPTIONS__</select></label>
+<label>Processo<select id="fp"></select></label>
+<label>Estado (gráf. diário/tabela)<select id="fs"><option>Efetivo</option><option>Deslocamento</option><option>Parado</option></select></label>
+<label>Janela do “antes”<select id="fw"><option value="0">Todo o período “antes”</option><option value="15">Últimos 15 dias</option><option value="30">Últimos 30 dias</option><option value="60">Últimos 60 dias</option><option value="90">Últimos 90 dias</option></select></label><label>Processos<select id="fc"><option value="0">Todos</option><option value="1">Só os comuns ao depois</option></select></label><label>Agrupar evolução<select id="fg"><option value="m">Mês</option><option value="d">Dia</option></select></label><label>Métrica da evolução<select id="fm"><option value="rpm">RPM médio</option><option value="vel">Velocidade (km/h)</option><option value="lh">Consumo (l/h)</option><option value="h">Horas motor</option><option value="area">Área (ha)</option></select></label>
+</div>
+<div class="k" id="kp"></div>
+<div class="g">
+<div class="c"><h3>RPM médio em trabalho efetivo vs meta</h3><canvas id="c1"></canvas></div>
+<div class="c"><h3>Consumo de diesel por hectare (l/ha)</h3><canvas id="c2"></canvas></div>
+<div class="c"><h3>Área trabalhada (ha) e rendimento (ha/h)</h3><canvas id="c3"></canvas></div>
+<div class="c"><h3>Distribuição de horas por estado (h)</h3><canvas id="c4"></canvas></div>
+</div>
+<div class="c" style="margin-top:10px"><h3 id="t5">Evolução diária</h3><canvas id="c5"></canvas></div>
+<div class="c ins" style="margin-top:10px"><h3>Análise</h3><ul id="ins"></ul></div>
+<div class="c w" style="margin-top:10px"><h3>Comparativo por máquina</h3><table id="tb"></table></div>
+<script>
+const META=__META__,CUT_MS=__CUT_MS__,EQS=__EQS_JSON__,DEPOIS_INI_TXT=__DEPOIS_INI_JSON__,PAL=['#3b82c4','#e0a030','#8e5fd1','#d9534f','#2aa198','#a0782c'];
+const R=__R_JSON__,INS=__INS_JSON__;
+const O=R.map(r=>({p:r[0],eq:r[1],pr:r[2],st:r[3],d:r[4],h:r[5],rpm:r[6],vel:r[7],lh:r[8],L:r[9],area:r[10]}));
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const $=id=>document.getElementById(id);
+const procs=['Todos',...new Set(O.map(o=>o.pr))];$('fp').innerHTML=procs.map(p=>`<option>${p}</option>`).join('');
+$('ins').innerHTML=INS.map(i=>`<li>${i}</li>`).join('');
+const f=(n,d=1)=>isFinite(n)?n.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+function ag(x){const h=x.reduce((s,o)=>s+o.h,0),L=x.reduce((s,o)=>s+o.L,0),a=x.reduce((s,o)=>s+o.area,0);
+return{h,L,area:a,rpm:x.reduce((s,o)=>s+o.rpm*o.h,0)/h,vel:x.reduce((s,o)=>s+o.vel*o.h,0)/h,lh:L/h,lha:L/a,hah:a/h}}
+let ch={};function mk(id,cfg){ch[id]&&ch[id].destroy();ch[id]=new Chart($(id),cfg)}
+const COM=new Set(O.filter(o=>o.p=='D').map(o=>o.pr));
+function sel(){const e=$('fe').value,p=$('fp').value,w=+$('fw').value,c=$('fc').value=='1',cut=w?new Date(CUT_MS-w*864e5).toISOString().slice(0,10):'';return O.filter(o=>(e=='Todas'||o.eq==e)&&(p=='Todos'||o.pr==p)&&(!c||COM.has(o.pr))&&(o.p=='D'||o.d>=cut))}
+function dl(a,b,inv){const v=(b-a)/a*100;if(!isFinite(v))return'';const good=inv?v<0:v>0;return`<span class="dl ${good?'ok':'bad'}">${v>0?'▲':'▼'} ${f(Math.abs(v),1)}%</span>`}
+function render(){
+const S=sel(),st=$('fs').value,m=$('fm').value,cA=css('--a'),cD=css('--d'),tx=css('--tx'),gr=css('--bd');
+Chart.defaults.color=tx;Chart.defaults.borderColor=gr;
+const ef=S.filter(o=>o.st=='Efetivo'),A=ag(ef.filter(o=>o.p=='A')),D=ag(ef.filter(o=>o.p=='D'));
+const card=(t,a,b,d,inv,u)=>`<div class="c"><span>${t}</span><b>${f(b,d)} ${u}</b><span>antes: ${f(a,d)}</span> ${dl(a,b,inv)}</div>`;
+$('kp').innerHTML=card('RPM efetivo (meta '+META+')',A.rpm,D.rpm,0,true,'rpm')+`<div class="c"><span>Desvio da meta</span><b>${f(D.rpm-META,0)} rpm</b><span>antes: ${f(A.rpm-META,0)}</span></div>`+card('Velocidade',A.vel,D.vel,1,false,'km/h')+card('Consumo',A.lh,D.lh,1,true,'l/h')+card('Consumo por área',A.lha,D.lha,3,true,'l/ha')+card('Área trabalhada',A.area,D.area,0,false,'ha')+card('Rendimento',A.hah,D.hah,1,false,'ha/h')+card('Diesel total (efetivo)',A.L,D.L,0,false,'l');
+const eqs=$('fe').value=='Todas'?EQS:[$('fe').value];
+const g=(k,p)=>eqs.map(e=>{const x=ef.filter(o=>o.eq==e&&o.p==p);return x.length?ag(x)[k]:null});
+const ds=(k,lab)=>[{label:'Antes',data:g(k,'A'),backgroundColor:cA},{label:'Depois',data:g(k,'D'),backgroundColor:cD}];
+mk('c1',{type:'bar',data:{labels:eqs,datasets:[...ds('rpm'),{type:'line',label:'Meta '+META,data:eqs.map(_=>META),borderColor:css('--m'),borderDash:[6,4],pointRadius:0}]},options:{scales:{y:{min:Math.floor((META-300)/50)*50}}}});
+mk('c2',{type:'bar',data:{labels:eqs,datasets:ds('lha')},options:{scales:{y:{min:0}}}});
+mk('c3',{type:'bar',data:{labels:eqs,datasets:[{label:'Antes (ha)',data:g('area','A'),backgroundColor:cA},{label:'Depois (ha)',data:g('area','D'),backgroundColor:cD},{type:'line',label:'ha/h antes',data:g('hah','A'),yAxisID:'y1',borderColor:cA,borderDash:[3,3]},{type:'line',label:'ha/h depois',data:g('hah','D'),yAxisID:'y1',borderColor:cD}]},options:{scales:{y1:{position:'right',grid:{display:false},min:0}}}});
+const sts=['Efetivo','Deslocamento','Parado'],cols=[cD,'#e0a030',cA],lb=[],dd=sts.map(_=>[]);
+eqs.forEach(e=>['A','D'].forEach(p=>{lb.push(e+(p=='A'?' · antes':' · depois'));sts.forEach((s,i)=>dd[i].push(S.filter(o=>o.eq==e&&o.p==p&&o.st==s).reduce((a,o)=>a+o.h,0)))}));
+mk('c4',{type:'bar',data:{labels:lb,datasets:sts.map((s,i)=>({label:s,data:dd[i],backgroundColor:cols[i]}))},options:{scales:{x:{stacked:true},y:{stacked:true}}}});
+const X=S.filter(o=>o.st==st),gp=$('fg').value,K=o=>gp=='m'?o.d.slice(0,7):o.d,days=[...new Set(X.map(K))].sort();
+const mf={rpm:'RPM médio',vel:'km/h',lh:'l/h',h:'Horas motor',area:'ha'};
+const dsd=[];eqs.forEach((e,i)=>['A','D'].forEach(p=>{const col=PAL[i%PAL.length];dsd.push({label:e+(p=='A'?' · antes':' · depois'),data:days.map(d=>{const x=X.filter(o=>o.eq==e&&o.p==p&&K(o)==d);if(!x.length)return null;return m=='h'||m=='area'?x.reduce((s,o)=>s+o[m],0):ag(x)[m]}),borderColor:col,backgroundColor:col,borderDash:p=='A'?[5,4]:[],borderWidth:p=='A'?1.5:3,spanGaps:true,tension:.2,pointRadius:p=='A'?2:4})}));
+if(m=='rpm'&&st=='Efetivo')dsd.push({label:'Meta '+META,data:days.map(_=>META),borderColor:css('--m'),borderDash:[6,4],pointRadius:0});
+$('t5').textContent=`Evolução ${gp=='m'?'mensal':'diária'} · ${st} · ${mf[m]} (parametrização a partir de ${DEPOIS_INI_TXT})`;
+const fl=d=>gp=='m'?d.slice(5)+'/'+d.slice(2,4):d.slice(8)+'/'+d.slice(5,7)+'/'+d.slice(2,4);
+mk('c5',{type:'line',data:{labels:days.map(fl),datasets:dsd}});
+const rows=[];eqs.forEach(e=>['A','D'].forEach(p=>{const x=X.filter(o=>o.eq==e&&o.p==p);if(x.length)rows.push([e,p=='A'?'Antes':'Depois',ag(x)])}));
+$('tb').innerHTML=`<tr><th>Máquina</th><th>Período</th><th>Horas</th><th>RPM</th><th>km/h</th><th>l/h</th><th>l/ha</th><th>ha</th><th>ha/h</th><th>Diesel (l)</th></tr>`+rows.map(([e,p,a])=>`<tr><td>${e}</td><td>${p}${a.h<5?' <span class="warn">amostra pequena</span>':''}</td><td>${f(a.h)}</td><td>${f(a.rpm,0)}</td><td>${f(a.vel)}</td><td>${f(a.lh)}</td><td>${st=='Efetivo'?f(a.lha,3):'–'}</td><td>${st=='Efetivo'?f(a.area,0):'–'}</td><td>${st=='Efetivo'?f(a.hah):'–'}</td><td>${f(a.L,0)}</td></tr>`).join('');
+}
+['fe','fp','fs','fm','fw','fc','fg'].forEach(i=>$(i).onchange=render);render();
+</script></body></html>

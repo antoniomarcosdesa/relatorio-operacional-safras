@@ -1,12 +1,17 @@
-"""Leitura robusta da planilha de safras (Excel) -> estrutura de dados neutra.
+"""Leitura robusta das planilhas de operação (Excel) -> estrutura de dados neutra.
 
-Regras principais (aprendidas nos dashboards anteriores):
-- Blocos de safra são detectados por texto ("SAFRA 2025-2026", "SAFRA 24/25", "SAFRINHA"...),
-  nunca por posição fixa de linha.
-- Colunas são localizadas pelo NOME do cabeçalho, não pela letra.
-- Cada bloco termina na linha "Total" (tolera uma linha em branco isolada no meio).
-- Percentuais podem vir como fração (0,49) ou já em % (49): a escala é detectada por coluna.
-- Abas de cálculo ("calculos ...") são ignoradas: o benchmark vem da tabela fixa NE.
+Aceita layouts diferentes na mesma planilha ou em planilhas diferentes:
+  A) uma aba por operação com VÁRIOS blocos de safra (título "SAFRA 2025-2026" + "PERIODO: ...")
+  B) uma aba por operação com UM bloco (linha 1: cliente | operação | 25/26 | início | data | fim | data)
+Em ambos: cabeçalho iniciado por "Equipamento", linhas dos equipamentos e linha "Total".
+Opcional: tabela "Operação Improdutivas/auxiliar" (categoria | horas) abaixo do bloco.
+
+Regras aprendidas nos dashboards anteriores:
+- blocos detectados por texto, nunca por posição fixa;
+- colunas localizadas pelo NOME do cabeçalho;
+- percentuais podem vir como fração (0,49) ou em % (49): escala detectada por coluna;
+- abas "calculos"/"cálculos" são ignoradas (benchmark vem da tabela fixa NE);
+- "Motor Ligado Parado" ausente (ou só com texto de fórmula) é CALCULADO (ver motor_ligado_parado).
 """
 from __future__ import annotations
 
@@ -36,16 +41,43 @@ def _num(v: Any) -> float | None:
         return None
     if isinstance(v, (int, float)):
         return float(v)
+    if isinstance(v, (datetime, date)):
+        return None
     s = str(v).strip().replace("%", "")
     if not s or s.startswith("#"):
         return None
-    # "1.234,56" (pt-BR) ou "1234.56"
-    if "," in s:
+    if "," in s:  # "1.234,56" (pt-BR)
         s = s.replace(".", "").replace(",", ".")
     try:
         return float(s)
     except ValueError:
         return None
+
+
+# ------------------------------------------------------ Motor Ligado Parado
+def motor_ligado_parado(tempo: float | None, tempo_efetivo: float | None,
+                        ef_motor_pct: float | None, hora_parada: float | None) -> float | None:
+    """Motor Ligado Parado (%) quando a planilha não informa o valor.
+
+    Fórmula (exemplo da planilha Agrobrava/Colorado):
+        MLP = [(Hora Parada − (Tempo − Tempo Efetivo ÷ Ef. Motor)) ÷ (Tempo Efetivo ÷ Ef. Motor)] × 100
+
+    - Tempo Efetivo ÷ Ef. Motor  = horas com o motor LIGADO;
+    - Tempo − (horas motor ligado) = horas com o motor DESLIGADO;
+    - Hora Parada − (motor desligado) = horas paradas com o motor ligado;
+    - dividido pelas horas de motor ligado, em %.
+    ef_motor_pct em % (0-100). Resultado limitado a [0, 100]; None se faltar dado.
+    """
+    if None in (tempo, tempo_efetivo, ef_motor_pct, hora_parada):
+        return None
+    if ef_motor_pct <= 0 or tempo_efetivo <= 0:
+        return None
+    motor_on = tempo_efetivo / (ef_motor_pct / 100.0)
+    if motor_on <= 0:
+        return None
+    motor_off = tempo - motor_on
+    mlp = (hora_parada - motor_off) / motor_on * 100.0
+    return max(0.0, min(100.0, mlp))
 
 
 # nome normalizado (parcial) do cabeçalho -> campo
@@ -81,8 +113,9 @@ def _map_columns(header_cells: list[Any]) -> dict[str, int]:
 
 
 _DATE_RE = re.compile(r"(\d{1,2})/(\d{1,2})/(\d{4})")
+_ISO_RE = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
 _SAFRA_LONG_RE = re.compile(r"(\d{4})\s*[-/–]\s*(\d{4})")
-_SAFRA_SHORT_RE = re.compile(r"(?<!\d)(\d{2})\s*/\s*(\d{2})(?!\d|/)")
+_SAFRA_SHORT_RE = re.compile(r"(?<![\d/])(\d{2})\s*/\s*(\d{2})(?![\d/])")
 
 
 def _safra_code(text: str) -> str | None:
@@ -96,20 +129,36 @@ def _safra_code(text: str) -> str | None:
     return None
 
 
-def _parse_period(texts: list[str], where: str, warnings: list[str]):
-    """Retorna (inicio, fim, dias) ou (None, None, None)."""
+def _dates_in(vals: list[Any], where: str, warnings: list[str]) -> list[date]:
     found: list[date] = []
-    for t in texts:
-        for d, m, y in _DATE_RE.findall(str(t)):
-            try:
-                found.append(date(int(y), int(m), int(d)))
-            except ValueError:
-                warnings.append(f"{where}: data inválida '{d}/{m}/{y}' no período.")
+    for v in vals:
+        if isinstance(v, datetime):
+            found.append(v.date())
+        elif isinstance(v, date):
+            found.append(v)
+        elif isinstance(v, str):
+            for d, m, y in _DATE_RE.findall(v):
+                try:
+                    found.append(date(int(y), int(m), int(d)))
+                except ValueError:
+                    warnings.append(f"{where}: data inválida '{d}/{m}/{y}' no período.")
+            if not _DATE_RE.search(v):
+                for y, m, d in _ISO_RE.findall(v):
+                    try:
+                        found.append(date(int(y), int(m), int(d)))
+                    except ValueError:
+                        pass
+    return found
+
+
+def _parse_period(vals: list[Any], where: str, warnings: list[str]):
+    """Retorna (inicio, fim, dias) ou (None, None, None)."""
+    found = _dates_in(vals, where, warnings)
     if len(found) < 2:
         return None, None, None
     ini, fim = found[0], found[1]
     if ini > fim:
-        # erro comum: ano invertido/errado no início -> recua o ano do início
+        # erro comum: ano errado no início -> recua o ano do início
         orig = ini
         while ini > fim:
             try:
@@ -134,7 +183,9 @@ _RULES = [
     (("kcl",), "kcl", "Adubação KCl (Cloreto de Potássio)", "Adubação KCl", "🧂", "solidos"),
     (("nitrog",), "nitrogenado", "Adubação Nitrogenada", "Adubação Nitrogenada", "💊", "solidos"),
 ]
-_SOLIDOS_WORDS = ("adubac", "solido", "npk", "lanco", "distribu", "fertiliz", "calcar", "gesso", "ureia")
+_SOLIDOS_WORDS = ("adubac", "solido", "npk", "lanco", "distribu", "fertiliz", "gesso", "ureia")
+_ICONS = [("feij", "🫘"), ("milhet", "🌾"), ("gradag", "🚜"), ("corretiv", "🪨"), ("calag", "🪨"),
+          ("aduba", "🧪"), ("distrib", "🧪"), ("plantio", "🌱"), ("colheita", "🚜"), ("subsol", "🚜")]
 
 CANONICAL_ORDER = [r[1] for r in _RULES]
 
@@ -144,15 +195,63 @@ def _slug(text: str) -> str:
     return s or "operacao"
 
 
-def classify_sheet(sheet_name: str) -> dict[str, Any]:
-    n = _norm(sheet_name)
+def _match_rule(norm_text: str):
     for words, key, nome, curto, icone, fam in _RULES:
-        if all(w in n for w in words):
-            return {"key": key, "nome": nome, "curto": curto, "icone": icone, "familia": fam}
-    key = _slug(sheet_name)
-    nome = sheet_name.strip().title()
-    fam = "solidos" if any(w in n for w in _SOLIDOS_WORDS) else None
-    return {"key": key, "nome": nome, "curto": nome, "icone": "🧪" if fam else "📋", "familia": fam}
+        if all(w in norm_text for w in words):
+            return key, nome, curto, icone, fam
+    if any(w in norm_text for w in _SOLIDOS_WORDS):
+        return None, None, None, None, "solidos"
+    return None
+
+
+def _clean_sheet_name(name: str) -> str:
+    s = re.sub(r"(?i)\b(dados|calculos?|c[áa]lculos?)\b", " ", name)
+    s = re.sub(r"\s+", " ", s).strip(" -_")
+    return s
+
+
+def classify_sheet(sheet_name: str, title_texts: list[str] | None = None) -> dict[str, Any]:
+    """Define chave, nome, ícone e família de benchmark.
+
+    Dicas escritas na própria planilha (título do bloco) têm efeito:
+      - "sem benchmark" / "sem dados de benchmark"  -> operação sem benchmark
+      - "usar plantio milho como benchmark/referência" -> usa o benchmark daquela família
+    """
+    title_norm = _norm(" | ".join(title_texts or []))
+    clean = _clean_sheet_name(sheet_name) or sheet_name
+    n = _norm(clean)
+    info: dict[str, Any] = {"bench_ref": None, "no_bench": False}
+
+    m = _match_rule(n)
+    if m and m[0]:
+        key, nome, curto, icone, fam = m
+    else:
+        # nome genérico (limpa a sheet): chave própria, ícone por palavra-chave
+        key = _slug(clean)
+        nome = " ".join(w.capitalize() if w.islower() or w.isupper() else w for w in clean.split())
+        curto = nome
+        icone = next((ic for kw, ic in _ICONS if kw in n), "📋")
+        fam = m[4] if m else None
+        if fam == "solidos":
+            icone = "🧪"
+    explicit_none = bool(re.search(r"sem (dados de |informacao de )?bench\w*|sem referencia", title_norm))
+    hint = re.search(r"usar (.+?) como (?:bench\w*|referencia)", title_norm)
+    if explicit_none:
+        fam, info["no_bench"] = None, True
+    elif hint:
+        hm = _match_rule(hint.group(1))
+        if hm:
+            fam = hm[4]
+            info["bench_ref"] = hm[1] if hm[1] else hint.group(1)
+            info["bench_ref_nome"] = hm[2] if hm[2] else hint.group(1).title()
+    elif fam is None:
+        # tenta pelo texto do título (ex.: título "pulverização" em aba chamada "Dados")
+        for t in title_texts or []:
+            tm = _match_rule(_norm(t))
+            if tm and tm[0]:
+                key, nome, curto, icone, fam = tm
+                break
+    return {"key": key, "nome": nome, "curto": curto, "icone": icone, "familia": fam, **info}
 
 
 # ----------------------------------------------------------------- blocos
@@ -162,6 +261,56 @@ def _row_values(ws, r: int, ncols: int) -> list[Any]:
 
 def _is_header(vals: list[Any]) -> bool:
     return any(_norm(v) == "equipamento" for v in vals[:3])
+
+
+def _is_title_row(vals: list[Any]) -> bool:
+    for v in vals:
+        if isinstance(v, str):
+            n = _norm(v)
+            if "safra" in n or "periodo" in n or n in ("inicio", "fim") or _safra_code(v):
+                return True
+    return False
+
+
+def _read_improdutivas(ws, start_row: int, ncols: int, nrows: int):
+    """Tabela 'Operação Improdutivas/auxiliar' (categoria | horas) logo após o Total."""
+    marker = None
+    r = start_row
+    while r <= min(nrows, start_row + 15):
+        rv = _row_values(ws, r, ncols)
+        if _is_header(rv):
+            return []
+        for ci, v in enumerate(rv):
+            if isinstance(v, str) and "improdut" in _norm(v):
+                marker = (r, ci)
+                break
+        if marker:
+            break
+        r += 1
+    if not marker:
+        return []
+    row0, ci = marker
+    items: list[tuple[str, float]] = []
+    blanks = 0
+    rr = row0 + 1
+    while rr <= nrows:
+        rv = _row_values(ws, rr, ncols)
+        if _is_header(rv) or _is_title_row([rv[0]] if rv else []):
+            break
+        name = rv[ci] if ci < len(rv) else None
+        hrs = _num(rv[ci + 1]) if ci + 1 < len(rv) else None
+        if name is None or str(name).strip() == "":
+            blanks += 1
+            if blanks >= 2:
+                break
+            rr += 1
+            continue
+        blanks = 0
+        n = str(name).strip()
+        if hrs is not None and hrs > 0 and not _norm(n).startswith("total"):
+            items.append((n, hrs))
+        rr += 1
+    return items
 
 
 def _find_blocks(ws, warnings: list[str]) -> list[dict[str, Any]]:
@@ -176,22 +325,21 @@ def _find_blocks(ws, warnings: list[str]) -> list[dict[str, Any]]:
             continue
         header_row = r
         cols = _map_columns(vals)
-        # título do bloco: até 3 linhas acima do cabeçalho (ou o próprio cabeçalho)
-        title_texts: list[str] = []
+        title_vals: list[Any] = []
         for rr in range(header_row - 1, max(0, header_row - 4), -1):
-            tv = [str(v) for v in _row_values(ws, rr, ncols) if v is not None]
-            if any("safra" in _norm(t) or "periodo" in _norm(t) for t in tv):
-                title_texts = tv
+            tv = _row_values(ws, rr, ncols)
+            if _is_title_row(tv):
+                title_vals = [v for v in tv if v is not None]
                 break
-            if _is_header(_row_values(ws, rr, ncols)):
-                break  # chegou no bloco anterior
+            if _is_header(tv):
+                break
         where = f"Aba '{ws.title}' (linha {header_row})"
         code = None
-        for t in title_texts:
-            code = _safra_code(t)
-            if code:
-                break
-        # lê linhas até 'Total'
+        for t in title_vals:
+            if isinstance(t, str):
+                code = _safra_code(t)
+                if code:
+                    break
         rows: list[list[Any]] = []
         total: list[Any] | None = None
         blanks = 0
@@ -208,25 +356,22 @@ def _find_blocks(ws, warnings: list[str]) -> list[dict[str, Any]]:
                         break
                     rr += 1
                     continue
-                # primeira coluna vazia mas com números: ignora linha
                 rr += 1
                 continue
             blanks = 0
             if _norm(first).startswith("total"):
                 total = rv
                 break
-            if any("safra" in _norm(v) for v in rv if isinstance(v, str)) and _num(rv[1] if len(rv) > 1 else None) is None:
-                break  # início de outro bloco sem cabeçalho "Equipamento"
+            if _is_title_row([v for v in rv if isinstance(v, str)]) and _num(rv[1] if len(rv) > 1 else None) is None:
+                break
             rows.append(rv)
             rr += 1
-        if code is None:
-            warnings.append(f"{where}: não foi possível identificar a safra no título do bloco; bloco ignorado.")
-        elif not rows and total is None:
-            warnings.append(f"{where}: bloco da safra {code} sem dados; ignorado.")
+        improd = _read_improdutivas(ws, rr + 1, ncols, nrows) if total is not None else []
+        if not rows and total is None:
+            warnings.append(f"{where}: bloco sem dados; ignorado.")
         else:
-            blocks.append(
-                {"code": code, "cols": cols, "rows": rows, "total": total, "title": title_texts, "where": where}
-            )
+            blocks.append({"code": code, "cols": cols, "rows": rows, "total": total,
+                           "title": title_vals, "where": where, "improd": improd})
         r = max(rr, header_row + 1)
     return blocks
 
@@ -255,6 +400,13 @@ def _weighted(rows, cols, field, weight):
     return num / den if den else None
 
 
+def _safra_order(code: str, ini: date | None) -> int:
+    m = re.match(r"^(\d{2})/\d{2}$", code)
+    if m:
+        return int(m.group(1))
+    return (ini.year - 2000) if ini else 0
+
+
 def _build_safra(block: dict[str, Any], warnings: list[str]) -> dict[str, Any] | None:
     cols, rows, total, where = block["cols"], block["rows"], block["total"], block["where"]
     missing = [f for f in ("rendimento", "area") if f not in cols]
@@ -262,55 +414,71 @@ def _build_safra(block: dict[str, Any], warnings: list[str]) -> dict[str, Any] |
         warnings.append(f"{where}: colunas obrigatórias não encontradas ({', '.join(missing)}); bloco ignorado.")
         return None
 
-    # escala de percentuais (por coluna, olhando equipamentos + total)
     scale = {}
-    for f in ("ef_geral", "ef_motor", "sem_apont"):
+    for f in ("ef_geral", "ef_motor", "sem_apont", "parado"):
         scale[f] = _scale_pct([_get(r, cols, f) for r in rows] + [_get(total, cols, f)])
 
     def pct(row, f):
         v = _get(row, cols, f)
         return None if v is None else v * scale[f]
 
+    origem = {"planilha": 0, "calculado": 0}
+
+    def parada(row, ef_motor_pct):
+        informed = pct(row, "parado")
+        if informed is not None:
+            origem["planilha"] += 1
+            return informed
+        calc = motor_ligado_parado(_get(row, cols, "tempo"), _get(row, cols, "tempo_efetivo"),
+                                   ef_motor_pct, _get(row, cols, "hora_parada"))
+        if calc is not None:
+            origem["calculado"] += 1
+        return calc
+
     equip = []
     for r in rows:
         area, rend = _get(r, cols, "area"), _get(r, cols, "rendimento")
         if area is None and rend is None:
             continue
-        equip.append(
-            {
-                "eq": str(r[0]).strip(),
-                "area": area or 0.0,
-                "rend": rend or 0.0,
-                "ef_motor": pct(r, "ef_motor"),
-                "ef_geral": pct(r, "ef_geral"),
-                "consumo": _get(r, cols, "consumo"),
-                "vel": _get(r, cols, "vel"),
-                "rpm": _get(r, cols, "rpm"),
-            }
-        )
+        efm = pct(r, "ef_motor")
+        equip.append({
+            "eq": str(r[0]).strip(), "area": area or 0.0, "rend": rend or 0.0,
+            "ef_motor": efm, "ef_geral": pct(r, "ef_geral"),
+            "consumo": _get(r, cols, "consumo"), "vel": _get(r, cols, "vel"),
+            "rpm": _get(r, cols, "rpm"), "parada": parada(r, efm),
+        })
     equip.sort(key=lambda e: -e["area"])
 
     if total is not None:
+        efm_t = pct(total, "ef_motor")
         res = {
-            "area": _get(total, cols, "area"),
-            "rendimento": _get(total, cols, "rendimento"),
-            "ef_geral": pct(total, "ef_geral"),
-            "ef_motor": pct(total, "ef_motor"),
-            "consumo": _get(total, cols, "consumo"),
-            "vel": _get(total, cols, "vel"),
-            "sem_apont": pct(total, "sem_apont"),
+            "area": _get(total, cols, "area"), "rendimento": _get(total, cols, "rendimento"),
+            "ef_geral": pct(total, "ef_geral"), "ef_motor": efm_t,
+            "consumo": _get(total, cols, "consumo"), "vel": _get(total, cols, "vel"),
+            "sem_apont": pct(total, "sem_apont"), "parada": parada(total, efm_t),
         }
     else:
         warnings.append(f"{where}: linha 'Total' ausente; indicadores calculados a partir dos equipamentos.")
+        sc = lambda f, v: None if v is None else v * scale[f]  # noqa: E731
+        efm_t = sc("ef_motor", _weighted(rows, cols, "ef_motor", "tempo"))
         res = {
             "area": sum(e["area"] for e in equip),
             "rendimento": _weighted(rows, cols, "rendimento", "tempo_efetivo"),
-            "ef_geral": (lambda v: None if v is None else v * scale["ef_geral"])(_weighted(rows, cols, "ef_geral", "tempo")),
-            "ef_motor": (lambda v: None if v is None else v * scale["ef_motor"])(_weighted(rows, cols, "ef_motor", "tempo")),
+            "ef_geral": sc("ef_geral", _weighted(rows, cols, "ef_geral", "tempo")),
+            "ef_motor": efm_t,
             "consumo": _weighted(rows, cols, "consumo", "area"),
             "vel": _weighted(rows, cols, "vel", "tempo_efetivo"),
-            "sem_apont": (lambda v: None if v is None else v * scale["sem_apont"])(_weighted(rows, cols, "sem_apont", "tempo")),
+            "sem_apont": sc("sem_apont", _weighted(rows, cols, "sem_apont", "tempo")),
+            "parada": None,
         }
+        # parada do total: média ponderada pelo tempo dos equipamentos
+        num = den = 0.0
+        for e, r in zip(equip, rows):
+            t = _get(r, cols, "tempo")
+            if e["parada"] is not None and t:
+                num += e["parada"] * t
+                den += t
+        res["parada"] = num / den if den else None
     if res["area"] is None:
         res["area"] = sum(e["area"] for e in equip)
     if res["rendimento"] is None:
@@ -321,12 +489,20 @@ def _build_safra(block: dict[str, Any], warnings: list[str]) -> dict[str, Any] |
     res["inicio"] = ini.strftime("%d/%m/%Y") if ini else None
     res["fim"] = fim.strftime("%d/%m/%Y") if fim else None
     res["dias"] = dias
-    return {"resumo": res, "equip": equip}
+    code = block["code"]
+    if code is None:
+        code = f"{ini:%m/%y}-{fim:%m/%y}" if ini and fim else "s/d"
+        warnings.append(f"{where}: safra não identificada no título; usado o rótulo '{code}'.")
+    return {
+        "code": code, "resumo": res, "equip": equip, "improdutivas": block["improd"],
+        "parada_origem": "planilha" if origem["planilha"] else ("calculado" if origem["calculado"] else None),
+        "ord": _safra_order(code, ini),
+    }
 
 
 # --------------------------------------------------------------- API pública
-def parse_workbook(path_or_file) -> dict[str, Any]:
-    """Lê o Excel e devolve {'ops': {key: {...}}, 'order': [...], 'warnings': [...]}.
+def parse_workbook(path_or_file, label: str = "") -> dict[str, Any]:
+    """Lê UM Excel e devolve {'ops': {key: {...}}, 'order': [...], 'warnings': [...]}.
 
     Levanta ValueError com mensagem amigável se nada utilizável for encontrado.
     """
@@ -352,7 +528,8 @@ def parse_workbook(path_or_file) -> dict[str, Any]:
         blocks = _find_blocks(ws, warnings)
         if not blocks:
             continue
-        info = classify_sheet(ws.title)
+        titles = [str(v) for b in blocks for v in b["title"] if isinstance(v, str)]
+        info = classify_sheet(ws.title, titles)
         key = info["key"]
         n = 2
         while key in ops:
@@ -364,19 +541,63 @@ def parse_workbook(path_or_file) -> dict[str, Any]:
             built = _build_safra(b, warnings)
             if not built:
                 continue
-            if b["code"] in safras:
-                warnings.append(f"{b['where']}: safra {b['code']} repetida na aba; mantida a primeira ocorrência.")
+            code = built.pop("code")
+            if code in safras:
+                warnings.append(f"{b['where']}: safra {code} repetida na aba; mantida a primeira ocorrência.")
                 continue
-            safras[b["code"]] = built
+            safras[code] = built
         if safras:
             ops[key] = {**info, "sheet": ws.title, "safras": safras}
         else:
-            warnings.append(f"Aba '{ws.title}': nenhum bloco de safra utilizável.")
+            warnings.append(f"Aba '{ws.title}': nenhum bloco utilizável.")
 
     if not ops:
         raise ValueError(
-            "Nenhuma operação reconhecida na planilha. Cada aba precisa ter blocos com título "
-            "'SAFRA AAAA-AAAA', cabeçalho iniciado por 'Equipamento' e uma linha 'Total'."
+            "Nenhuma operação reconhecida na planilha. Cada aba precisa ter um cabeçalho iniciado por "
+            "'Equipamento', uma linha 'Total' e a safra identificada no título (ex.: 'SAFRA 2025-2026' ou '25/26')."
         )
+    if label:
+        warnings = [f"[{label}] {w}" for w in warnings]
     order = [k for k in CANONICAL_ORDER if k in ops] + [k for k in ops if k not in CANONICAL_ORDER]
     return {"ops": ops, "order": order, "warnings": warnings}
+
+
+def parse_workbooks(files: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Lê VÁRIOS Excels e junta tudo num único conjunto de dados.
+
+    files: lista de (nome_do_arquivo, arquivo_ou_bytesio).
+    Operações com a mesma chave em arquivos diferentes são unidas (safras somadas);
+    safra repetida para a mesma operação: mantém a primeira e avisa.
+    """
+    if not files:
+        raise ValueError("Nenhuma planilha enviada.")
+    multi = len(files) > 1
+    merged: dict[str, dict[str, Any]] = {}
+    warnings: list[str] = []
+    erros: list[str] = []
+    for name, fobj in files:
+        try:
+            p = parse_workbook(fobj, label=name if multi else "")
+        except ValueError as e:
+            if not multi:
+                raise
+            erros.append(f"{name}: {e}")
+            continue
+        warnings += p["warnings"]
+        for key in p["order"]:
+            op = p["ops"][key]
+            if key not in merged:
+                merged[key] = {**op, "arquivos": [name]}
+                continue
+            tgt = merged[key]
+            tgt["arquivos"].append(name)
+            for code, s in op["safras"].items():
+                if code in tgt["safras"]:
+                    warnings.append(f"[{name}] {op['nome']}: safra {code} já veio de outro arquivo; mantida a primeira.")
+                else:
+                    tgt["safras"][code] = s
+    if not merged:
+        raise ValueError("Nenhuma operação reconhecida nos arquivos enviados. " + " | ".join(erros))
+    warnings += [f"Arquivo ignorado - {e}" for e in erros]
+    order = [k for k in CANONICAL_ORDER if k in merged] + [k for k in merged if k not in CANONICAL_ORDER]
+    return {"ops": merged, "order": order, "warnings": warnings}
